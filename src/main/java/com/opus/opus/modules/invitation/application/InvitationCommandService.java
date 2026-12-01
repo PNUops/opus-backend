@@ -76,9 +76,7 @@ public class InvitationCommandService {
         validateNotClosed(invitation);
 
         final LocalDateTime now = LocalDateTime.now();
-        final InvitationToken latestToken = invitationTokenRepository.findLatestByInvitationIdForUpdate(invitationId)
-                .orElseThrow(() -> new InvitationException(NOT_FOUND_INVITATION));
-        validateReissueInterval(latestToken, now);
+        validateReissueInterval(getLatestTokenForUpdate(invitationId), now);
 
         return issueToken(adminId, invitation, now);
     }
@@ -88,11 +86,7 @@ public class InvitationCommandService {
         validateNotClosed(invitation);
 
         final LocalDateTime now = LocalDateTime.now();
-        final InvitationToken latestToken = invitationTokenRepository.findLatestByInvitationIdForUpdate(invitationId)
-                .orElseThrow(() -> new InvitationException(NOT_FOUND_INVITATION));
-        if (latestToken.isExpired(now)) {
-            throw new InvitationException(CANNOT_CANCEL_EXPIRED_INVITATION);
-        }
+        validateNotExpired(getLatestTokenForUpdate(invitationId), now);
 
         invitation.cancel(adminId, now);
     }
@@ -134,6 +128,11 @@ public class InvitationCommandService {
                 .orElseThrow(() -> new InvitationException(NOT_FOUND_INVITATION));
     }
 
+    private InvitationToken getLatestTokenForUpdate(final Long invitationId) {
+        return invitationTokenRepository.findLatestByInvitationIdForUpdate(invitationId)
+                .orElseThrow(() -> new InvitationException(NOT_FOUND_INVITATION));
+    }
+
     private void validateNotClosed(final Invitation invitation) {
         if (invitation.isCanceled()) {
             throw new InvitationException(CANCELED_INVITATION);
@@ -146,6 +145,12 @@ public class InvitationCommandService {
     private void validateReissueInterval(final InvitationToken latestToken, final LocalDateTime now) {
         if (latestToken.getCreatedAt().plusSeconds(REISSUE_INTERVAL_SECONDS).isAfter(now)) {
             throw new InvitationException(TOO_FREQUENT_REISSUE);
+        }
+    }
+
+    private void validateNotExpired(final InvitationToken latestToken, final LocalDateTime now) {
+        if (latestToken.isExpired(now)) {
+            throw new InvitationException(CANNOT_CANCEL_EXPIRED_INVITATION);
         }
     }
 
