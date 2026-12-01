@@ -8,7 +8,10 @@ import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOU
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_PUSAN_UNIVERSITY_EMAIL;
 import static java.util.stream.Collectors.toMap;
 
+import com.opus.opus.global.security.JwtProvider;
+import com.opus.opus.modules.member.application.dto.response.SignInResponse;
 import com.opus.opus.modules.member.domain.Member;
+import com.opus.opus.modules.member.domain.MemberRoleType;
 import com.opus.opus.modules.member.domain.dao.MemberRepository;
 import com.opus.opus.modules.member.exception.MemberException;
 import jakarta.persistence.EntityManager;
@@ -35,6 +38,7 @@ public class MemberConvenience {
     final private MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final EntityManager entityManager;
+    private final JwtProvider jwtProvider;
 
     public Member getValidateExistMember(final Long memberId) {
         return memberRepository.findById(memberId)
@@ -179,6 +183,14 @@ public class MemberConvenience {
 
     public long countAllMembers() {
         return memberRepository.countAllIncludingDeletedAndFake();
+    }
+
+    public SignInResponse createSignInResponse(final Member member) {
+        final List<String> roles = member.getRoles().stream()
+                .map(MemberRoleType::toString)
+                .toList();
+        final String token = jwtProvider.createToken(String.valueOf(member.getId()), roles, member.getName());
+        return SignInResponse.from(member, token);
     }
 
     public Map<Long, Member> getMembersByIds(final List<Long> memberIds) {
