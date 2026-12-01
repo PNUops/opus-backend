@@ -12,7 +12,6 @@ import static com.opus.opus.modules.invitation.exception.InvitationExceptionType
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.REPLACED_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.TOO_FREQUENT_REISSUE;
 
-import com.opus.opus.global.security.JwtProvider;
 import com.opus.opus.modules.contest.application.convenience.ContestConvenience;
 import com.opus.opus.modules.contest.application.convenience.ContestMemberConvenience;
 import com.opus.opus.modules.contest.domain.Contest;
@@ -31,7 +30,6 @@ import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.MemberRoleType;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +53,6 @@ public class InvitationCommandService {
     private final MemberConvenience memberConvenience;
 
     private final InvitationTokenProvider invitationTokenProvider;
-    private final JwtProvider jwtProvider;
 
     public InvitationCreateResponse createInvitation(final Long adminId, final InvitationCreateRequest request) {
         validateInvitationRole(request.role());
@@ -106,7 +103,7 @@ public class InvitationCommandService {
         final Member member = memberConvenience.getValidateExistMemberForUpdate(memberId);
 
         if (invitation.isAcceptedBy(memberId)) {
-            return createSignInResponse(member);
+            return memberConvenience.createSignInResponse(member);
         }
         final LocalDateTime now = LocalDateTime.now();
         validateAcceptable(invitation, invitationToken, member, now);
@@ -116,7 +113,7 @@ public class InvitationCommandService {
         contestMemberConvenience.createIfAbsent(contest, memberId);
         invitation.accept(memberId, now);
 
-        return createSignInResponse(member);
+        return memberConvenience.createSignInResponse(member);
     }
 
     private InvitationCreateResponse issueToken(final Long adminId, final Invitation invitation,
@@ -188,14 +185,6 @@ public class InvitationCommandService {
             roles.remove(MemberRoleType.ROLE_학생);
         }
         return roles;
-    }
-
-    private SignInResponse createSignInResponse(final Member member) {
-        final List<String> roles = member.getRoles().stream()
-                .map(MemberRoleType::toString)
-                .toList();
-        final String token = jwtProvider.createToken(String.valueOf(member.getId()), roles, member.getName());
-        return SignInResponse.from(member, token);
     }
 
     private String normalizeEmail(final String email) {

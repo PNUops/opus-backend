@@ -21,11 +21,13 @@ import static org.springframework.test.util.ReflectionTestUtils.setField;
 
 import com.opus.opus.contest.ContestCategoryFixture;
 import com.opus.opus.contest.ContestFixture;
+import com.opus.opus.contest.ContestMemberFixture;
 import com.opus.opus.helper.IntegrationTest;
 import com.opus.opus.invitation.InvitationFixture;
 import com.opus.opus.member.MemberFixture;
 import com.opus.opus.modules.contest.domain.Contest;
 import com.opus.opus.modules.contest.domain.ContestCategory;
+import com.opus.opus.modules.contest.domain.ContestMember;
 import com.opus.opus.modules.contest.domain.dao.ContestCategoryRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestMemberRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestRepository;
@@ -43,6 +45,7 @@ import com.opus.opus.modules.member.application.dto.response.SignInResponse;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.dao.MemberRepository;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -183,6 +186,23 @@ public class InvitationCommandServiceTest extends IntegrationTest {
         final SignInResponse response = invitationCommandService.acceptInvitation(member.getId(), TOKEN);
 
         assertThat(response.types()).containsExactlyInAnyOrder(ROLE_학생, ROLE_외부멘토);
+    }
+
+    @Test
+    @DisplayName("[성공] 이미 대회에 참여한 교수가 초대를 수락하면 기존 참여를 유지하고 교수 역할도 유지한다.")
+    void 이미_대회에_참여한_교수가_초대를_수락하면_기존_참여를_유지하고_교수_역할도_유지한다() {
+        final Member member = memberRepository.save(
+                MemberFixture.createMemberWithEmailAndRole(INVITED_EMAIL, ROLE_교수));
+        final ContestMember contestMember = contestMemberRepository.save(
+                ContestMemberFixture.createContestMember(contest, member.getId(), List.of()));
+        saveInvitationWithToken(LocalDateTime.now().plusHours(1));
+
+        final SignInResponse response = invitationCommandService.acceptInvitation(member.getId(), TOKEN);
+
+        assertThat(response.types()).containsExactlyInAnyOrder(ROLE_교수, ROLE_외부멘토);
+        assertThat(contestMemberRepository.findAllByMemberId(member.getId()))
+                .extracting(ContestMember::getId)
+                .containsExactly(contestMember.getId());
     }
 
     @Test
