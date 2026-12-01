@@ -51,6 +51,7 @@ import com.opus.opus.modules.contest.exception.ContestException;
 import com.opus.opus.modules.file.application.convenience.FileImageConvenience;
 import com.opus.opus.modules.file.domain.FileImage;
 import com.opus.opus.modules.file.exception.FileException;
+import com.opus.opus.modules.invitation.application.convenience.InvitationConvenience;
 import com.opus.opus.modules.member.application.convenience.MemberConvenience;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.notice.domain.dao.NoticeRepository;
@@ -90,6 +91,7 @@ public class ContestCommandService {
     private final TeamMemberConvenience teamMemberConvenience;
     private final ContestTemplateConvenience contestTemplateConvenience;
     private final MemberConvenience memberConvenience;
+    private final InvitationConvenience invitationConvenience;
 
     private final FileImageCommandService fileImageCommandService;
     private final FileImageConvenience fileImageConvenience;
@@ -155,7 +157,7 @@ public class ContestCommandService {
         }
     }
 
-    public void deleteContest(final Long contestId) {
+    public void deleteContest(final Long contestId, final Long adminId) {
         final Contest contest = contestConvenience.getValidateExistContest(contestId);
         teamConvenience.validateAllTeamsDeletedInContest(contestId);
         final Long categoryId = contest.getCategoryId();
@@ -169,6 +171,7 @@ public class ContestCommandService {
         contestTrackRepository.deleteAll(contestTrackRepository.findAllByContestId(contestId));
         contestSortRepository.findByContestId(contestId).ifPresent(contestSortRepository::delete);
         contestTemplateRepository.findByContestId(contestId).ifPresent(contestTemplateRepository::delete);
+        invitationConvenience.cancelPendingInvitations(contestId, adminId);
 
         contestRepository.delete(contest);
         contestRepository.updateItemOrderAfterDeletion(categoryId, deletedOrder);
