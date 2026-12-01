@@ -302,7 +302,7 @@ public class ContestCommandServiceTest extends IntegrationTest {
         contestCommandService.createContest(new ContestRequest("대회 B", category.getId()));
         final Contest contestA = contestRepository.findById(first.contestId()).orElseThrow();
 
-        contestCommandService.deleteContest(contestA.getId());
+        contestCommandService.deleteContest(contestA.getId(), 1L);
         final var third = contestCommandService.createContest(new ContestRequest("대회 C", category.getId()));
 
         final Contest contestC = contestRepository.findById(third.contestId()).orElseThrow();
