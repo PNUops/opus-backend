@@ -56,6 +56,7 @@ import com.opus.opus.modules.member.application.dto.response.RoleChangeBlockersR
 import com.opus.opus.modules.member.application.dto.response.RoleChangeBlockersResponse.TeamMembership;
 import com.opus.opus.modules.member.application.dto.response.SignInResponse;
 import com.opus.opus.modules.member.domain.AdminActivityHistory;
+import com.opus.opus.modules.member.domain.AdminActivityType;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.MemberRoleType;
 import com.opus.opus.modules.member.domain.MemberWithdrawalHistory;
@@ -69,10 +70,12 @@ import com.opus.opus.modules.member.exception.MemberException;
 import com.opus.opus.modules.member.exception.MemberExceptionType;
 import com.opus.opus.modules.team.application.convenience.TeamMemberConvenience;
 import java.security.SecureRandom;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -123,6 +126,9 @@ public class MemberCommandService {
     private static final String VERIFIED_VALUE = "true";
 
     private static final String STAFF_MEMBER_TYPE = "STAFF";
+
+    private static final String ROLE_PREFIX = "ROLE_";
+    private static final String NO_ROLE = "없음";
 
     public void signUp(final SignUpRequest request) {
         final String email = request.email();
@@ -381,7 +387,7 @@ public class MemberCommandService {
         validateNotSelfWithdrawal(adminId, memberId);
         // 관리자끼리 동시에 서로를 탈퇴시켜 활성 관리자가 0명이 되지 않도록, 활성 관리자 행을 먼저 잠근 뒤 대상 행을 잠근다.
         final List<Member> activeAdmins = memberRepository.findAllByRoleForUpdate(ROLE_관리자);
-        final Member admin = validateRequesterIsActiveAdmin(adminId, activeAdmins);
+        final Member admin = getValidateRequesterActiveAdmin(adminId, activeAdmins);
         final Member member = getActiveMemberForUpdate(memberId, ALREADY_WITHDRAWN_MEMBER);
 
         memberWithdrawalHistoryRepository.save(
@@ -392,7 +398,14 @@ public class MemberCommandService {
                         .adminId(adminId)
                         .build()
         );
-        adminActivityHistoryRepository.save(AdminActivityHistory.withdrawnByAdmin(admin, member));
+        adminActivityHistoryRepository.save(
+                AdminActivityHistory.builder()
+                        .type(AdminActivityType.MEMBER_WITHDRAWN_BY_ADMIN)
+                        .actor(admin)
+                        .target(member)
+                        .summary("%s님의 계정이 탈퇴 처리됨".formatted(member.getName()))
+                        .build()
+        );
         deleteMember(member);
     }
 
@@ -406,7 +419,7 @@ public class MemberCommandService {
         validateRolesChangeRequest(adminId, memberId, request);
         // 관리자 권한 해제가 동시에 일어나 활성 관리자가 0명이 되지 않도록, 탈퇴와 같은 순서(관리자 행 → 대상 행)로 잠근다.
         final List<Member> activeAdmins = memberRepository.findAllByRoleForUpdate(ROLE_관리자);
-        final Member admin = validateRequesterIsActiveAdmin(adminId, activeAdmins);
+        final Member admin = getValidateRequesterActiveAdmin(adminId, activeAdmins);
         final Member member = getActiveMemberForUpdate(memberId, WITHDRAWN_MEMBER_NOT_MODIFIABLE);
         validateRolesChangeTarget(member, request);
         releaseOrRejectBlockingAssignments(member, request);
@@ -414,7 +427,40 @@ public class MemberCommandService {
         final Set<MemberRoleType> beforeRoles = member.getBaseRoles();
         member.changeBaseRoles(request.roles());
         adminActivityHistoryRepository.save(
-                AdminActivityHistory.rolesChanged(admin, member, beforeRoles, request.roles()));
+                AdminActivityHistory.builder()
+                        .type(AdminActivityType.MEMBER_ROLES_CHANGED)
+                        .actor(admin)
+                        .target(member)
+                        .summary(rolesChangedSummary(member, beforeRoles, request.roles()))
+                        .build()
+        );
+    }
+
+    private String rolesChangedSummary(final Member member, final Set<MemberRoleType> beforeRoles,
+                                       final Set<MemberRoleType> afterRoles) {
+        final String afterNames = roleNames(afterRoles);
+        return "%s님의 역할이 %s에서 %s%s 변경됨".formatted(
+                member.getName(), roleNames(beforeRoles), afterNames, directionParticle(afterNames));
+    }
+
+    private String roleNames(final Set<MemberRoleType> roles) {
+        if (roles.isEmpty()) {
+            return NO_ROLE;
+        }
+        return roles.stream()
+                .sorted(Comparator.comparingLong(MemberRoleType::getId))
+                .map(role -> role.name().substring(ROLE_PREFIX.length()))
+                .collect(Collectors.joining(", "));
+    }
+
+    // "으로/로": 받침이 없거나 ㄹ 받침이면 "로", 그 외 받침은 "으로"
+    private String directionParticle(final String word) {
+        final char last = word.charAt(word.length() - 1);
+        if (last < '가' || last > '힣') {
+            return "로";
+        }
+        final int finalConsonant = (last - '가') % 28;
+        return finalConsonant == 0 || finalConsonant == 8 ? "로" : "으로";
     }
 
     private void validateRolesChangeTarget(final Member member, final MemberRolesChangeRequest request) {
@@ -479,7 +525,7 @@ public class MemberCommandService {
                                       final AdminPermissionChangeRequest request) {
         validateNotOwnAdminPermissionChange(adminId, memberId);
         final List<Member> activeAdmins = memberRepository.findAllByRoleForUpdate(ROLE_관리자);
-        final Member admin = validateRequesterIsActiveAdmin(adminId, activeAdmins);
+        final Member admin = getValidateRequesterActiveAdmin(adminId, activeAdmins);
         final Member member = getActiveMemberForUpdate(memberId, WITHDRAWN_MEMBER_ADMIN_PERMISSION_NOT_MODIFIABLE);
         validateAdminPermissionTarget(member, request);
 
@@ -489,7 +535,17 @@ public class MemberCommandService {
             member.revokeAdmin();
         }
         adminActivityHistoryRepository.save(
-                AdminActivityHistory.adminPermissionChanged(admin, member, request.isAdmin()));
+                AdminActivityHistory.builder()
+                        .type(request.isAdmin()
+                                ? AdminActivityType.ADMIN_PERMISSION_GRANTED
+                                : AdminActivityType.ADMIN_PERMISSION_REVOKED)
+                        .actor(admin)
+                        .target(member)
+                        .summary(request.isAdmin()
+                                ? "%s님에게 관리자 권한이 부여됨".formatted(member.getName())
+                                : "%s님의 관리자 권한이 회수됨".formatted(member.getName()))
+                        .build()
+        );
     }
 
     private void validateNotOwnAdminPermissionChange(final Long adminId, final Long memberId) {
@@ -512,7 +568,7 @@ public class MemberCommandService {
 
     // @Secured 검사 후 락을 기다리는 동안 권한이 해제될 수 있어, 잠긴 활성 관리자 목록으로 요청자를 다시 확인한다.
     // 요청자 본인은 대상이 될 수 없으므로, 이 검증을 통과하면 처리 후에도 활성 관리자가 최소 한 명 남는다.
-    private Member validateRequesterIsActiveAdmin(final Long adminId, final List<Member> activeAdmins) {
+    private Member getValidateRequesterActiveAdmin(final Long adminId, final List<Member> activeAdmins) {
         return activeAdmins.stream()
                 .filter(admin -> admin.getId().equals(adminId))
                 .findFirst()

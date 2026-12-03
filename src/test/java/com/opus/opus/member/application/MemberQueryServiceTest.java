@@ -49,6 +49,7 @@ import com.opus.opus.modules.member.application.dto.response.MemberWithdrawalRes
 import com.opus.opus.modules.member.application.dto.response.MyProjectResponse;
 import com.opus.opus.modules.member.application.dto.response.RoleChangeBlockersResponse;
 import com.opus.opus.modules.member.domain.AdminActivityHistory;
+import com.opus.opus.modules.member.domain.AdminActivityType;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.MemberRoleType;
 import com.opus.opus.modules.member.application.MemberStatus;
@@ -941,10 +942,15 @@ public class MemberQueryServiceTest extends IntegrationTest {
         assertThat(memberQueryService.getRecentAdminActivities()).isEmpty();
     }
 
-    // 현재 대회 이벤트가 없어 contest_id를 채우는 팩토리가 없으므로, 처리 시각과 함께 직접 갱신한다.
+    // 대회 이벤트가 아직 없어 빌더로 contest_id를 지정할 수 없으므로, 처리 시각과 함께 직접 갱신한다.
     private Long saveAdminActivityAt(final LocalDateTime createdAt, final Long contestId) {
         final AdminActivityHistory history = adminActivityHistoryRepository.save(
-                AdminActivityHistory.adminPermissionChanged(member, member, true));
+                AdminActivityHistory.builder()
+                        .type(AdminActivityType.ADMIN_PERMISSION_GRANTED)
+                        .actor(member)
+                        .target(member)
+                        .summary("%s님에게 관리자 권한이 부여됨".formatted(member.getName()))
+                        .build());
         entityManager.flush();
 
         entityManager.createNativeQuery(
