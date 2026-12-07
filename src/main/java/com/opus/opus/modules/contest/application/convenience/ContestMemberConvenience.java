@@ -8,6 +8,7 @@ import com.opus.opus.modules.contest.domain.ContestMember;
 import com.opus.opus.modules.contest.domain.dao.ContestMemberRepository;
 import com.opus.opus.modules.contest.exception.ContestMemberException;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,10 @@ public class ContestMemberConvenience {
     public ContestMember getValidateExistContestMember(final Long contestId, final Long memberId) {
         return contestMemberRepository.findByContestIdAndMemberId(contestId, memberId)
                 .orElseThrow(() -> new ContestMemberException(NOT_FOUND_CONTEST_MEMBER));
+    }
+
+    public Optional<ContestMember> findByContestIdAndMemberId(final Long contestId, final Long memberId) {
+        return contestMemberRepository.findByContestIdAndMemberId(contestId, memberId);
     }
 
     @Transactional

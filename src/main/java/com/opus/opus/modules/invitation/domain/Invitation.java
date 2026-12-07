@@ -67,8 +67,22 @@ public class Invitation extends BaseEntity {
         return status == InvitationStatus.CANCELED;
     }
 
+    public boolean isClosed() {
+        return isAccepted() || isCanceled();
+    }
+
     public boolean isAcceptedBy(final Long memberId) {
         return isAccepted() && Objects.equals(acceptedMemberId, memberId);
+    }
+
+    public LocalDateTime getProcessedAt() {
+        if (isAccepted()) {
+            return acceptedAt;
+        }
+        if (isCanceled()) {
+            return canceledAt;
+        }
+        return null;
     }
 
     public void accept(final Long memberId, final LocalDateTime now) {
