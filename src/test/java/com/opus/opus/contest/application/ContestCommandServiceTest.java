@@ -41,6 +41,10 @@ import com.opus.opus.modules.contest.domain.dao.ContestSortRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestTemplateRepository;
 import com.opus.opus.modules.contest.exception.ContestException;
 import com.opus.opus.modules.contest.exception.ContestTemplateException;
+import com.opus.opus.modules.invitation.domain.Invitation;
+import com.opus.opus.modules.invitation.domain.InvitationStatus;
+import com.opus.opus.modules.invitation.domain.dao.InvitationRepository;
+import com.opus.opus.modules.member.domain.MemberRoleType;
 import com.opus.opus.modules.team.domain.Team;
 import com.opus.opus.modules.team.domain.dao.TeamRepository;
 import com.opus.opus.modules.contest.exception.ContestException;
@@ -68,6 +72,8 @@ public class ContestCommandServiceTest extends IntegrationTest {
     private ContestTemplateRepository contestTemplateRepository;
     @Autowired
     private ContestCategoryRepository contestCategoryRepository;
+    @Autowired
+    private InvitationRepository invitationRepository;
     private Contest contest;
 
     @BeforeEach
@@ -302,7 +308,7 @@ public class ContestCommandServiceTest extends IntegrationTest {
         contestCommandService.createContest(new ContestRequest("대회 B", category.getId()));
         final Contest contestA = contestRepository.findById(first.contestId()).orElseThrow();
 
-        contestCommandService.deleteContest(contestA.getId());
+        contestCommandService.deleteContest(contestA.getId(), 1L);
         final var third = contestCommandService.createContest(new ContestRequest("대회 C", category.getId()));
 
         final Contest contestC = contestRepository.findById(third.contestId()).orElseThrow();
@@ -311,6 +317,24 @@ public class ContestCommandServiceTest extends IntegrationTest {
                 .toList();
         assertThat(itemOrders).doesNotHaveDuplicates();
         assertThat(contestC.getItemOrder()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("[성공] 대회를 삭제하면 대기 중인 초대는 취소된다.")
+    void 대회를_삭제하면_대기_중인_초대는_취소된다() {
+        final Long adminId = 1L;
+        final Invitation pendingInvitation = invitationRepository.save(createInvitation("pending@pusan.ac.kr"));
+        final Invitation acceptedInvitation = createInvitation("accepted@pusan.ac.kr");
+        acceptedInvitation.accept(2L, LocalDateTime.now());
+        invitationRepository.save(acceptedInvitation);
+
+        contestCommandService.deleteContest(contest.getId(), adminId);
+
+        final Invitation canceled = invitationRepository.findById(pendingInvitation.getId()).orElseThrow();
+        final Invitation accepted = invitationRepository.findById(acceptedInvitation.getId()).orElseThrow();
+        assertThat(canceled.getStatus()).isEqualTo(InvitationStatus.CANCELED);
+        assertThat(canceled.getCanceledBy()).isEqualTo(adminId);
+        assertThat(accepted.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
     }
 
     @Test
@@ -534,5 +558,14 @@ public class ContestCommandServiceTest extends IntegrationTest {
         assertThatThrownBy(() -> contestCommandService.bulkUploadTeams(invalidContestId, file))
                 .isInstanceOf(ContestException.class)
                 .hasMessage(NOT_FOUND_CONTEST.errorMessage());
+    }
+
+    private Invitation createInvitation(final String email) {
+        return Invitation.builder()
+                .contestId(contest.getId())
+                .name("외부멘토")
+                .email(email)
+                .role(MemberRoleType.ROLE_외부멘토)
+                .build();
     }
 }

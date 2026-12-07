@@ -124,8 +124,9 @@ public class ContestController {
 
     @Secured("ROLE_관리자")
     @DeleteMapping("/contests/{contestId}")
-    public ResponseEntity<Void> deleteContest(@PathVariable final Long contestId) {
-        contestCommandService.deleteContest(contestId);
+    public ResponseEntity<Void> deleteContest(@PathVariable final Long contestId,
+                                              @LoginMember final Member member) {
+        contestCommandService.deleteContest(contestId, member.getId());
         return ResponseEntity.noContent().build();
     }
 
