@@ -8,11 +8,14 @@ import static com.opus.opus.modules.invitation.exception.InvitationExceptionType
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.CANNOT_CANCEL_EXPIRED_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.EXPIRED_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.INVALID_INVITATION_ROLE;
+import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.INVALID_INVITATION_STATUS;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.INVITATION_EMAIL_MISMATCH;
+import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.NOT_ACCEPTED_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.NOT_FOUND_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.REPLACED_INVITATION;
 import static com.opus.opus.modules.invitation.exception.InvitationExceptionType.TOO_FREQUENT_REISSUE;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -26,24 +29,35 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.requestF
 import static org.springframework.restdocs.payload.PayloadDocumentation.responseFields;
 import static org.springframework.restdocs.request.RequestDocumentation.parameterWithName;
 import static org.springframework.restdocs.request.RequestDocumentation.pathParameters;
+import static org.springframework.restdocs.request.RequestDocumentation.queryParameters;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.opus.opus.member.MemberFixture;
 import com.opus.opus.modules.contest.exception.ContestException;
 import com.opus.opus.modules.invitation.application.dto.request.InvitationCreateRequest;
+import com.opus.opus.modules.invitation.application.dto.response.AdminInvitationResponse;
+import com.opus.opus.modules.invitation.application.dto.response.InvitationAssignmentResponse;
+import com.opus.opus.modules.invitation.application.dto.response.InvitationAssignmentResponse.AssignedTeamResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationCreateResponse;
+import com.opus.opus.modules.invitation.application.dto.response.InvitationHistoryResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationResponse;
+import com.opus.opus.modules.invitation.application.dto.response.InvitationSummaryResponse;
+import com.opus.opus.modules.invitation.domain.InvitationDisplayStatus;
+import com.opus.opus.modules.invitation.domain.InvitationHistoryType;
 import com.opus.opus.modules.invitation.exception.InvitationException;
 import com.opus.opus.modules.member.application.dto.response.SignInResponse;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.MemberRoleType;
 import com.opus.opus.restdocs.RestDocsTest;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -526,6 +540,253 @@ public class InvitationApiDocsTest extends RestDocsTest {
                 .andDo(document("cancel-invitation-fail-canceled",
                         pathParameters(
                                 parameterWithName("invitationId").description("이미 취소된 초대 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자가 초대 목록을 조회하면 200을 반환한다.")
+    void 관리자가_초대_목록을_조회하면_200을_반환한다() throws Exception {
+        final LocalDateTime serverTime = LocalDateTime.of(2026, 12, 7, 15, 0);
+        final List<AdminInvitationResponse> content = List.of(
+                new AdminInvitationResponse(2L, 1L, "2026 부산대 해커톤", "김멘토", "mentor@example.com",
+                        MemberRoleType.ROLE_외부멘토, InvitationDisplayStatus.PENDING,
+                        LocalDateTime.of(2026, 12, 6, 10, 0),
+                        LocalDateTime.of(2026, 12, 8, 10, 0), null, serverTime),
+                new AdminInvitationResponse(1L, 1L, "2026 부산대 해커톤", "이멘토", "lee@example.com",
+                        MemberRoleType.ROLE_외부멘토, InvitationDisplayStatus.ACCEPTED,
+                        LocalDateTime.of(2026, 12, 1, 9, 0),
+                        null, LocalDateTime.of(2026, 12, 1, 12, 0), serverTime)
+        );
+        when(invitationQueryService.getAdminInvitations(any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new PageImpl<>(content, PageRequest.of(0, 20), 2));
+
+        mockMvc.perform(get("/admin/invitations")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
+                        .param("keyword", "멘토")
+                        .param("contestId", "1")
+                        .param("page", "0")
+                        .param("size", "20"))
+                .andExpect(status().isOk())
+                .andDo(document("get-admin-invitations",
+                        requestHeaders(
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)")
+                        ),
+                        queryParameters(
+                                parameterWithName("keyword").description("이름·이메일 부분 일치 검색어 (대소문자 무시). 미지정 시 전체")
+                                        .optional(),
+                                parameterWithName("status").description(
+                                        "초대 상태 필터 (PENDING, EXPIRED, ACCEPTED, CANCELED). 미지정 시 전체").optional(),
+                                parameterWithName("contestId").description("대회 ID 필터. 미지정 시 전체").optional(),
+                                parameterWithName("page").description("페이지 번호 (0 이상, 기본값 0)").optional(),
+                                parameterWithName("size").description("페이지 크기 (1~100, 기본값 20)").optional()
+                        ),
+                        responseFields(
+                                arrayFieldWithPath("content[]", "초대 목록 (마지막 발급이 최근인 순)"),
+                                numberFieldWithPath("content[].invitationId", "초대 ID"),
+                                numberFieldWithPath("content[].contestId", "대회 ID"),
+                                stringFieldWithPath("content[].contestName", "대회 이름"),
+                                stringFieldWithPath("content[].name", "초대받은 사람 이름"),
+                                stringFieldWithPath("content[].email", "초대받은 사람 이메일"),
+                                stringFieldWithPath("content[].role", "참여 역할 (MemberRoleType)"),
+                                stringFieldWithPath("content[].status",
+                                        "초대 상태 (PENDING: 대기, EXPIRED: 만료, ACCEPTED: 수락, CANCELED: 취소)"),
+                                dateTimeFieldWithPath("content[].issuedAt", "발급 일시 (재발급된 초대는 마지막 재발급 일시)"),
+                                dateTimeFieldWithPath("content[].expiresAt",
+                                        "수락 기한 (PENDING, EXPIRED일 때만, 그 외 null)").optional(),
+                                dateTimeFieldWithPath("content[].processedAt",
+                                        "수락 또는 취소 일시 (ACCEPTED, CANCELED일 때만, 그 외 null)").optional(),
+                                dateTimeFieldWithPath("content[].serverTime", "서버 현재 시각"),
+                                subsectionFieldWithPath("pageable", "페이지 정보"),
+                                booleanFieldWithPath("last", "마지막 페이지 여부"),
+                                numberFieldWithPath("totalPages", "전체 페이지 수"),
+                                numberFieldWithPath("totalElements", "전체 요소 수"),
+                                booleanFieldWithPath("first", "첫 페이지 여부"),
+                                numberFieldWithPath("size", "페이지 크기"),
+                                numberFieldWithPath("number", "현재 페이지 번호"),
+                                subsectionFieldWithPath("sort", "정렬 정보"),
+                                numberFieldWithPath("numberOfElements", "현재 페이지 요소 수"),
+                                booleanFieldWithPath("empty", "비어있는 페이지 여부")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 잘못된 상태 필터로 초대 목록을 조회하면 400 에러를 반환한다.")
+    void 잘못된_상태_필터로_초대_목록을_조회하면_400_에러를_반환한다() throws Exception {
+        when(invitationQueryService.getAdminInvitations(any(), any(), any(), anyInt(), anyInt()))
+                .thenThrow(new InvitationException(INVALID_INVITATION_STATUS));
+
+        mockMvc.perform(get("/admin/invitations")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
+                        .param("status", "REPLACED"))
+                .andExpect(status().isBadRequest())
+                .andDo(document("get-admin-invitations-fail-invalid-status",
+                        queryParameters(
+                                parameterWithName("status").description("유효하지 않은 초대 상태 값")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자가 초대 요약을 조회하면 200을 반환한다.")
+    void 관리자가_초대_요약을_조회하면_200을_반환한다() throws Exception {
+        when(invitationQueryService.getInvitationSummary(any()))
+                .thenReturn(new InvitationSummaryResponse(13, 4, 7, 1, 1));
+
+        mockMvc.perform(get("/admin/invitations/summary")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
+                        .param("contestId", "1"))
+                .andExpect(status().isOk())
+                .andDo(document("get-invitation-summary",
+                        requestHeaders(
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)")
+                        ),
+                        queryParameters(
+                                parameterWithName("contestId").description("대회 ID 필터. 미지정 시 전체").optional()
+                        ),
+                        responseFields(
+                                numberFieldWithPath("total", "전체 초대 수 (취소 포함)"),
+                                numberFieldWithPath("pending", "대기 초대 수"),
+                                numberFieldWithPath("accepted", "수락 초대 수"),
+                                numberFieldWithPath("expired", "만료 초대 수"),
+                                numberFieldWithPath("canceled", "취소 초대 수")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자가 초대 이력을 조회하면 200을 반환한다.")
+    void 관리자가_초대_이력을_조회하면_200을_반환한다() throws Exception {
+        final List<InvitationHistoryResponse> response = List.of(
+                new InvitationHistoryResponse(InvitationHistoryType.CANCELED, LocalDateTime.of(2026, 12, 5, 11, 0),
+                        1L, "관리자"),
+                new InvitationHistoryResponse(InvitationHistoryType.REISSUED, LocalDateTime.of(2026, 12, 4, 10, 0),
+                        1L, "관리자"),
+                new InvitationHistoryResponse(InvitationHistoryType.EXPIRED, LocalDateTime.of(2026, 12, 3, 9, 0),
+                        null, null),
+                new InvitationHistoryResponse(InvitationHistoryType.ISSUED, LocalDateTime.of(2026, 12, 1, 9, 0),
+                        1L, "관리자")
+        );
+        when(invitationQueryService.getInvitationHistories(any())).thenReturn(response);
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/histories", 1L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isOk())
+                .andDo(document("get-invitation-histories",
+                        requestHeaders(
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)")
+                        ),
+                        pathParameters(
+                                parameterWithName("invitationId").description("초대 ID")
+                        ),
+                        responseFields(
+                                arrayFieldWithPath("[]", "초대 이력 (최신순)"),
+                                stringFieldWithPath("[].type",
+                                        "이벤트 종류 (ISSUED: 발급, REISSUED: 재발급, EXPIRED: 만료, ACCEPTED: 수락, CANCELED: 취소)"),
+                                dateTimeFieldWithPath("[].occurredAt", "이벤트 일시 (만료는 링크의 수락 기한)"),
+                                numberFieldWithPath("[].processorId", "처리자 회원 ID (만료는 null)").optional(),
+                                stringFieldWithPath("[].processorName", "처리자 이름 (탈퇴 회원 포함, 만료는 null)").optional()
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 존재하지 않는 초대의 이력을 조회하면 404 에러를 반환한다.")
+    void 존재하지_않는_초대의_이력을_조회하면_404_에러를_반환한다() throws Exception {
+        when(invitationQueryService.getInvitationHistories(any()))
+                .thenThrow(new InvitationException(NOT_FOUND_INVITATION));
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/histories", 999L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isNotFound())
+                .andDo(document("get-invitation-histories-fail-not-found",
+                        pathParameters(
+                                parameterWithName("invitationId").description("존재하지 않는 초대 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자가 수락된 초대의 배정 상세를 조회하면 200을 반환한다.")
+    void 관리자가_수락된_초대의_배정_상세를_조회하면_200을_반환한다() throws Exception {
+        final InvitationAssignmentResponse response = new InvitationAssignmentResponse(1L, 10L, "김멘토",
+                "mentor@example.com", MemberRoleType.ROLE_외부멘토, 1L, "2026 부산대 해커톤", 5L,
+                List.of(new AssignedTeamResponse(3L, "Data Mate", "진로 추천 서비스"),
+                        new AssignedTeamResponse(4L, "Smart Campus", "스마트 캠퍼스 관리")));
+        when(invitationQueryService.getInvitationAssignment(any())).thenReturn(response);
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/assignment", 1L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isOk())
+                .andDo(document("get-invitation-assignment",
+                        requestHeaders(
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)")
+                        ),
+                        pathParameters(
+                                parameterWithName("invitationId").description("수락된 초대 ID")
+                        ),
+                        responseFields(
+                                numberFieldWithPath("invitationId", "초대 ID"),
+                                numberFieldWithPath("memberId", "수락한 회원 ID"),
+                                stringFieldWithPath("name", "수락한 회원 이름"),
+                                stringFieldWithPath("email", "수락한 회원 이메일"),
+                                stringFieldWithPath("role", "참여 역할 (MemberRoleType)"),
+                                numberFieldWithPath("contestId", "대회 ID (배정 관리 화면 이동에 사용)"),
+                                stringFieldWithPath("contestName", "대회 이름"),
+                                numberFieldWithPath("contestMemberId", "대회 배정 ID (배정이 해제되었으면 null)").optional(),
+                                arrayFieldWithPath("teams[]", "담당 팀 목록 (없거나 배정이 해제되었으면 빈 배열)"),
+                                numberFieldWithPath("teams[].teamId", "팀 ID"),
+                                stringFieldWithPath("teams[].teamName", "팀 이름"),
+                                stringFieldWithPath("teams[].projectName", "프로젝트 이름")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 수락되지 않은 초대의 배정을 조회하면 409 에러를 반환한다.")
+    void 수락되지_않은_초대의_배정을_조회하면_409_에러를_반환한다() throws Exception {
+        when(invitationQueryService.getInvitationAssignment(any()))
+                .thenThrow(new InvitationException(NOT_ACCEPTED_INVITATION));
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/assignment", 1L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isConflict())
+                .andDo(document("get-invitation-assignment-fail-not-accepted",
+                        pathParameters(
+                                parameterWithName("invitationId").description("수락되지 않은 초대 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 존재하지 않는 초대의 배정을 조회하면 404 에러를 반환한다.")
+    void 존재하지_않는_초대의_배정을_조회하면_404_에러를_반환한다() throws Exception {
+        when(invitationQueryService.getInvitationAssignment(any()))
+                .thenThrow(new InvitationException(NOT_FOUND_INVITATION));
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/assignment", 999L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isNotFound())
+                .andDo(document("get-invitation-assignment-fail-not-found",
+                        pathParameters(
+                                parameterWithName("invitationId").description("존재하지 않는 초대 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 삭제된 대회의 초대 배정을 조회하면 404 에러를 반환한다.")
+    void 삭제된_대회의_초대_배정을_조회하면_404_에러를_반환한다() throws Exception {
+        when(invitationQueryService.getInvitationAssignment(any()))
+                .thenThrow(new ContestException(NOT_FOUND_CONTEST));
+
+        mockMvc.perform(get("/admin/invitations/{invitationId}/assignment", 1L)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isNotFound())
+                .andDo(document("get-invitation-assignment-fail-contest-not-found",
+                        pathParameters(
+                                parameterWithName("invitationId").description("삭제된 대회의 초대 ID")
                         )
                 ));
     }
