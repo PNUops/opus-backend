@@ -1,4 +1,4 @@
-package com.opus.opus.modules.invitation.domain;
+package com.opus.opus.modules.invitation.application;
 
 public enum InvitationHistoryType {
     ISSUED,
