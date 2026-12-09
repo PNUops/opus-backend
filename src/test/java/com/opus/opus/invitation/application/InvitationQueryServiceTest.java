@@ -24,6 +24,8 @@ import com.opus.opus.modules.contest.domain.dao.ContestCategoryRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestMemberRepository;
 import com.opus.opus.modules.contest.exception.ContestException;
 import com.opus.opus.modules.contest.domain.dao.ContestRepository;
+import com.opus.opus.modules.invitation.application.InvitationDisplayStatus;
+import com.opus.opus.modules.invitation.application.InvitationHistoryType;
 import com.opus.opus.modules.invitation.application.InvitationQueryService;
 import com.opus.opus.modules.invitation.application.InvitationTokenProvider;
 import com.opus.opus.modules.invitation.application.dto.response.AdminInvitationResponse;
@@ -32,8 +34,6 @@ import com.opus.opus.modules.invitation.application.dto.response.InvitationHisto
 import com.opus.opus.modules.invitation.application.dto.response.InvitationResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationSummaryResponse;
 import com.opus.opus.modules.invitation.domain.Invitation;
-import com.opus.opus.modules.invitation.domain.InvitationDisplayStatus;
-import com.opus.opus.modules.invitation.domain.InvitationHistoryType;
 import com.opus.opus.modules.invitation.domain.InvitationStatus;
 import com.opus.opus.modules.invitation.domain.InvitationToken;
 import com.opus.opus.modules.invitation.domain.dao.InvitationRepository;

@@ -16,8 +16,6 @@ import com.opus.opus.modules.invitation.application.dto.response.InvitationHisto
 import com.opus.opus.modules.invitation.application.dto.response.InvitationResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationSummaryResponse;
 import com.opus.opus.modules.invitation.domain.Invitation;
-import com.opus.opus.modules.invitation.domain.InvitationDisplayStatus;
-import com.opus.opus.modules.invitation.domain.InvitationHistoryType;
 import com.opus.opus.modules.invitation.domain.InvitationStatus;
 import com.opus.opus.modules.invitation.domain.InvitationToken;
 import com.opus.opus.modules.invitation.domain.dao.InvitationRepository;

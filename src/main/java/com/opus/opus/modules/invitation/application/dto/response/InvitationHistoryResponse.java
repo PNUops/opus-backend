@@ -1,6 +1,6 @@
 package com.opus.opus.modules.invitation.application.dto.response;
 
-import com.opus.opus.modules.invitation.domain.InvitationHistoryType;
+import com.opus.opus.modules.invitation.application.InvitationHistoryType;
 import com.opus.opus.modules.member.domain.Member;
 import java.time.LocalDateTime;
 

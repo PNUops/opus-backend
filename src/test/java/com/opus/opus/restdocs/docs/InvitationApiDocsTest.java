@@ -35,6 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.opus.opus.member.MemberFixture;
 import com.opus.opus.modules.contest.exception.ContestException;
+import com.opus.opus.modules.invitation.application.InvitationDisplayStatus;
+import com.opus.opus.modules.invitation.application.InvitationHistoryType;
 import com.opus.opus.modules.invitation.application.dto.request.InvitationCreateRequest;
 import com.opus.opus.modules.invitation.application.dto.response.AdminInvitationResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationAssignmentResponse;
@@ -43,8 +45,6 @@ import com.opus.opus.modules.invitation.application.dto.response.InvitationCreat
 import com.opus.opus.modules.invitation.application.dto.response.InvitationHistoryResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationResponse;
 import com.opus.opus.modules.invitation.application.dto.response.InvitationSummaryResponse;
-import com.opus.opus.modules.invitation.domain.InvitationDisplayStatus;
-import com.opus.opus.modules.invitation.domain.InvitationHistoryType;
 import com.opus.opus.modules.invitation.exception.InvitationException;
 import com.opus.opus.modules.member.application.dto.response.SignInResponse;
 import com.opus.opus.modules.member.domain.Member;

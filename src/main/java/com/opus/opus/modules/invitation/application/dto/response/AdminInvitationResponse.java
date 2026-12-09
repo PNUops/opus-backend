@@ -1,8 +1,8 @@
 package com.opus.opus.modules.invitation.application.dto.response;
 
 import com.opus.opus.modules.contest.domain.Contest;
+import com.opus.opus.modules.invitation.application.InvitationDisplayStatus;
 import com.opus.opus.modules.invitation.domain.Invitation;
-import com.opus.opus.modules.invitation.domain.InvitationDisplayStatus;
 import com.opus.opus.modules.invitation.domain.InvitationToken;
 import com.opus.opus.modules.member.domain.MemberRoleType;
 import java.time.LocalDateTime;
