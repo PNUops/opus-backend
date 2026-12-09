@@ -114,7 +114,7 @@ public class InvitationQueryService {
 
         return events.stream()
                 .map(event -> InvitationHistoryResponse.of(event.type(), event.occurredAt(), event.processorId(),
-                        event.processorId() == null ? null : processors.get(event.processorId())))
+                        processors.get(event.processorId())))
                 .toList();
     }
 
@@ -185,6 +185,14 @@ public class InvitationQueryService {
 
     private List<HistoryEvent> collectHistoryEvents(final Invitation invitation, final List<InvitationToken> tokens,
                                                     final LocalDateTime now) {
+        final List<HistoryEvent> events = new ArrayList<>(collectTokenEvents(invitation, tokens, now));
+        events.addAll(collectClosedEvents(invitation));
+        Collections.reverse(events);
+        return events;
+    }
+
+    private List<HistoryEvent> collectTokenEvents(final Invitation invitation, final List<InvitationToken> tokens,
+                                                  final LocalDateTime now) {
         final LocalDateTime closedAt = invitation.getProcessedAt() == null ? now : invitation.getProcessedAt();
         final List<HistoryEvent> events = new ArrayList<>();
         for (int i = 0; i < tokens.size(); i++) {
@@ -199,16 +207,19 @@ public class InvitationQueryService {
                 events.add(new HistoryEvent(InvitationHistoryType.EXPIRED, token.getExpiresAt(), null));
             }
         }
+        return events;
+    }
+
+    private List<HistoryEvent> collectClosedEvents(final Invitation invitation) {
         if (invitation.isAccepted()) {
-            events.add(new HistoryEvent(InvitationHistoryType.ACCEPTED, invitation.getAcceptedAt(),
+            return List.of(new HistoryEvent(InvitationHistoryType.ACCEPTED, invitation.getAcceptedAt(),
                     invitation.getAcceptedMemberId()));
         }
         if (invitation.isCanceled()) {
-            events.add(new HistoryEvent(InvitationHistoryType.CANCELED, invitation.getCanceledAt(),
+            return List.of(new HistoryEvent(InvitationHistoryType.CANCELED, invitation.getCanceledAt(),
                     invitation.getCanceledBy()));
         }
-        Collections.reverse(events);
-        return events;
+        return List.of();
     }
 
     private List<Team> getAssignedTeams(final ContestMember contestMember) {
