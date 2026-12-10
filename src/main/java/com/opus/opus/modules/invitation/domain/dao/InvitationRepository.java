@@ -20,6 +20,14 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
     @Query("select i from Invitation i where i.id = :invitationId")
     Optional<Invitation> findByIdForUpdate(@Param("invitationId") final Long invitationId);
 
+    @Query("""
+            select new com.opus.opus.modules.invitation.domain.dao.InvitationStatusCountResult(i.status, count(i))
+            from Invitation i join Contest c on c.id = i.contestId
+            where (:contestId is null or i.contestId = :contestId)
+            group by i.status
+            """)
+    List<InvitationStatusCountResult> countByStatus(@Param("contestId") final Long contestId);
+
     @Lock(PESSIMISTIC_WRITE)
     @Query("select i from Invitation i where i.contestId = :contestId and i.status = :status")
     List<Invitation> findAllByContestIdAndStatusForUpdate(@Param("contestId") final Long contestId,
