@@ -46,6 +46,7 @@ import com.opus.opus.modules.team.domain.dao.TeamVoteRepository;
 import com.opus.opus.modules.team.exception.TeamMemberException;
 import com.opus.opus.team.TeamFixture;
 import com.opus.opus.team.TeamVoteFixture;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -79,6 +80,8 @@ public class ContestQueryServiceTest extends IntegrationTest {
     private ContestSubmissionRepository submissionRepository;
     @Autowired
     private ContestSubmissionFeedbackRepository feedbackRepository;
+    @Autowired
+    private EntityManager entityManager;
 
     private Contest contest;
     private Team team;
