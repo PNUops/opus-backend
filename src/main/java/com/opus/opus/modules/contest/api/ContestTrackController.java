@@ -4,9 +4,11 @@ import com.opus.opus.modules.contest.application.ContestTrackCommandService;
 import com.opus.opus.modules.contest.application.ContestTrackQueryService;
 import com.opus.opus.modules.contest.application.dto.request.ContestTrackRequest;
 import com.opus.opus.modules.contest.application.dto.response.ContestTrackResponse;
+import com.opus.opus.modules.team.application.dto.ImageResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.annotation.Secured;
@@ -61,6 +63,16 @@ public class ContestTrackController {
     public ResponseEntity<List<ContestTrackResponse>> getAllContestTracks(@PathVariable final Long contestId) {
         List<ContestTrackResponse> response = contestTrackQueryService.getAllContestTracks(contestId);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{trackId}/thumbnail")
+    public ResponseEntity<Resource> getContestTrackDefaultThumbnail(@PathVariable final Long contestId,
+                                                                    @PathVariable final Long trackId) {
+        final ImageResponse imageResponse = contestTrackQueryService.getContestTrackDefaultThumbnail(contestId, trackId);
+
+        return ResponseEntity.ok()
+                .contentType(imageResponse.getMediaType())
+                .body(imageResponse.resource());
     }
 
     @Secured("ROLE_관리자")
