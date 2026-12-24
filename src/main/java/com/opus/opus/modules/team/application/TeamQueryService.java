@@ -83,6 +83,9 @@ public class TeamQueryService {
         final List<TeamMemberResponse> teamMemberResponses = getTeamMemberResponses(team);
         final List<TeamContestAwardResponse.AwardInfo> awards = getAwardInfos(team);
         final List<Long> previewIds = fileImageConvenience.findAllImageIds(teamId, TEAM, PREVIEW);
+        final Boolean hasThumbnail = fileImageConvenience
+                .findOptionalByReferenceIdAndReferenceTypeAndImageType(teamId, TEAM, THUMBNAIL)
+                .isPresent();
 
         final Boolean isVoted = teamVoteConvenience.getIsVotedIfInPeriod(team, member, contest.isVotingPeriod());
         final Boolean isLiked = teamLikeConvenience.getIsLikedIfInPeriod(team, member, contest.isVotingPeriod());
@@ -93,6 +96,7 @@ public class TeamQueryService {
                 track != null ? track.getTrackName() : null,
                 teamMemberResponses,
                 previewIds,
+                hasThumbnail,
                 awards,
                 isLiked,
                 isVoted
