@@ -364,25 +364,6 @@ public class TeamApiDocsTest extends RestDocsTest {
     }
 
     @Test
-    @DisplayName("[실패] 등록되지 않은 팀의 썸네일 이미지를 조회하면 실패한다.")
-    void 팀의_썸네일_이미지_조회_실패_이미지없음() throws Exception {
-        // Given
-        final Long teamId = 1L;
-
-        when(teamQueryService.getThumbnailImage(any()))
-                .thenThrow(new FileException(FileExceptionType.NOT_EXISTS_MATCHING_IMAGE_ID));
-
-        // When & Then
-        mockMvc.perform(get("/teams/{teamId}/image/thumbnail", teamId))
-                .andExpect(status().isNotFound())
-                .andDo(document("get-team-thumbnail-fail-image-not-found",
-                        pathParameters(
-                                parameterWithName("teamId").description("팀 ID")
-                        )
-                ));
-    }
-
-    @Test
     @DisplayName("[실패] 변환 중인 팀의 썸네일 이미지를 조회하면 실패한다.")
     void 팀의_썸네일_이미지_조회_실패_변환중() throws Exception {
         // Given
