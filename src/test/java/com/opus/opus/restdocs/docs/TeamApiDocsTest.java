@@ -364,25 +364,6 @@ public class TeamApiDocsTest extends RestDocsTest {
     }
 
     @Test
-    @DisplayName("[실패] 등록되지 않은 팀의 썸네일 이미지를 조회하면 실패한다.")
-    void 팀의_썸네일_이미지_조회_실패_이미지없음() throws Exception {
-        // Given
-        final Long teamId = 1L;
-
-        when(teamQueryService.getThumbnailImage(any()))
-                .thenThrow(new FileException(FileExceptionType.NOT_EXISTS_MATCHING_IMAGE_ID));
-
-        // When & Then
-        mockMvc.perform(get("/teams/{teamId}/image/thumbnail", teamId))
-                .andExpect(status().isNotFound())
-                .andDo(document("get-team-thumbnail-fail-image-not-found",
-                        pathParameters(
-                                parameterWithName("teamId").description("팀 ID")
-                        )
-                ));
-    }
-
-    @Test
     @DisplayName("[실패] 변환 중인 팀의 썸네일 이미지를 조회하면 실패한다.")
     void 팀의_썸네일_이미지_조회_실패_변환중() throws Exception {
         // Given
@@ -808,6 +789,7 @@ public class TeamApiDocsTest extends RestDocsTest {
                 "https://ditto.pnu.app",
                 "team1 project overview",
                 List.of(101L, 102L, 103L),
+                true,
                 false, false,
                 List.of(
                         new TeamContestAwardResponse.AwardInfo(1L, "대상", "#FF0000")
@@ -841,6 +823,7 @@ public class TeamApiDocsTest extends RestDocsTest {
                                 stringFieldWithPath("productionPath", "배포 링크"),
                                 stringFieldWithPath("overview", "프로젝트 소개"),
                                 arrayFieldWithPath("previewIds", "상세 이미지 ID 목록"),
+                                booleanFieldWithPath("hasThumbnail", "팀이 직접 등록한 썸네일 존재 여부 (변환 중이어도 true, 분과/시스템 기본 이미지면 false)"),
                                 booleanFieldWithPath("isLiked", "좋아요 여부 (항상 false)"),
                                 booleanFieldWithPath("isVoted", "투표 여부 (항상 false)"),
                                 arrayFieldWithPath("awards", "수상 목록"),
@@ -870,6 +853,7 @@ public class TeamApiDocsTest extends RestDocsTest {
                 "https://ditto.pnu.app",
                 "team1 project overview",
                 List.of(101L, 102L, 103L),
+                true,
                 false, true,
                 List.of(
                         new TeamContestAwardResponse.AwardInfo(1L, "대상", "#FF0000")
@@ -907,6 +891,7 @@ public class TeamApiDocsTest extends RestDocsTest {
                                 stringFieldWithPath("productionPath", "배포 링크"),
                                 stringFieldWithPath("overview", "프로젝트 소개"),
                                 arrayFieldWithPath("previewIds", "상세 이미지 ID 목록"),
+                                booleanFieldWithPath("hasThumbnail", "팀이 직접 등록한 썸네일 존재 여부 (변환 중이어도 true, 분과/시스템 기본 이미지면 false)"),
                                 booleanFieldWithPath("isLiked", "좋아요 여부 (투표 기간 아닐 때만 유효, 투표 기간엔 false)"),
                                 booleanFieldWithPath("isVoted", "투표 여부 (투표 기간일 때만 유효, 투표 기간 아닐 땐 false)"),
                                 arrayFieldWithPath("awards", "수상 목록"),

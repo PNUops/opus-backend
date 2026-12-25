@@ -136,6 +136,32 @@ public class TeamQueryServiceTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("[성공] 팀이 등록한 썸네일이 있으면 변환 중이어도 hasThumbnail은 true를 반환한다.")
+    void 팀_썸네일이_있으면_hasThumbnail은_true() {
+        // given
+        fileImageRepository.saveAndFlush(FileFixture.createTeamThumbnailFileImage(team.getId()));
+
+        // when
+        final TeamDetailResponse response = teamQueryService.getTeamDetailPublic(team.getId());
+
+        // then
+        assertThat(response.hasThumbnail()).isTrue();
+    }
+
+    @Test
+    @DisplayName("[성공] 분과 기본 썸네일만 있으면 hasThumbnail은 false를 반환한다.")
+    void 분과_썸네일만_있으면_hasThumbnail은_false() {
+        // given
+        fileImageRepository.saveAndFlush(FileFixture.createTrackThumbnailFileImage(track.getId()));
+
+        // when
+        final TeamDetailResponse response = teamQueryService.getTeamDetailPublic(team.getId());
+
+        // then
+        assertThat(response.hasThumbnail()).isFalse();
+    }
+
+    @Test
     @DisplayName("[성공] 팀 포스터 이미지를 조회한다.")
     void 팀_포스터_이미지를_조회한다() {
         // given
