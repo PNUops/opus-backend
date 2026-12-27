@@ -27,6 +27,7 @@ import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOU
 import static com.opus.opus.modules.member.exception.MemberExceptionType.CANNOT_VERIFY_EXPIRED_EMAIL_AUTH_CODE;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.EMAIL_AUTH_MAIL_BUSY;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_DATE_RANGE;
+import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_EMAIL_OR_PASSWORD;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_MEMBER_STATUS;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_ROLE_TYPE;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_PUSAN_UNIVERSITY_EMAIL;
@@ -366,6 +367,25 @@ public class MemberApiDocsTest extends RestDocsTest {
                                 stringFieldWithPath("name", "회원 이름"),
                                 stringFieldWithPath("token", "JWT 액세스 토큰"),
                                 arrayFieldWithPath("types", "회원 권한 목록(회원, 관리자)")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 가입되지 않은 이메일이거나 비밀번호가 일치하지 않으면 로그인할 수 없다.")
+    void 가입되지_않은_이메일이거나_비밀번호가_일치하지_않으면_로그인할_수_없다() throws Exception {
+        final SignInRequest request = new SignInRequest(member.getEmail(), "wrongPassword!");
+
+        when(memberCommandService.signIn(any())).thenThrow(new MemberException(INVALID_EMAIL_OR_PASSWORD));
+
+        mockMvc.perform(post("/sign-in")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andDo(document("signin-fail-invalid-email-or-password",
+                        requestFields(
+                                stringFieldWithPath("email", "로그인 이메일"),
+                                stringFieldWithPath("password", "비밀번호")
                         )
                 ));
     }
