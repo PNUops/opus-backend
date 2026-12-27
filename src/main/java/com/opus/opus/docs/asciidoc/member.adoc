@@ -170,6 +170,22 @@ include::{snippets}/signin/request-fields.adoc[]
 .Response Body's Fields
 include::{snippets}/signin/response-fields.adoc[]
 
+=== ⚠️ 실패 케이스
+
+.❌ Case 1: 가입되지 않은 이메일(탈퇴한 회원 포함)이거나 비밀번호 불일치
+
+[%collapsible]
+
+====
+
+include::{snippets}/signin-fail-invalid-email-or-password/http-request.adoc[]
+
+include::{snippets}/signin-fail-invalid-email-or-password/http-response.adoc[]
+
+include::{snippets}/signin-fail-invalid-email-or-password/request-fields.adoc[]
+
+====
+
 == `POST`: 비밀번호 변경 이메일 인증
 
 NOTE: 이메일 인증 시도는 계정당 하루에 5회만 가능합니다. 5회 이상 인증 코드 요청 시 24시간 뒤 재요청 가능합니다.
