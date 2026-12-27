@@ -1,9 +1,11 @@
 package com.opus.opus.contest.application;
 
 import static com.opus.opus.contest.ContestFixture.createContest;
+import static com.opus.opus.contest.ContestFixture.createContestWithCategoryIdAndName;
 import static com.opus.opus.contest.ContestSortFixture.createContestSort;
 import static com.opus.opus.modules.contest.domain.SortType.ASC;
 import static com.opus.opus.modules.contest.domain.SortType.CUSTOM;
+import static com.opus.opus.modules.contest.exception.ContestExceptionType.CURRENT_CONTEST_LIMIT_EXCEEDED;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.DUPLICATE_ITEM_ORDER_IN_SORT_REQUEST;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.DUPLICATE_TEAM_ID_IN_SORT_REQUEST;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.INVALID_CONTEST_SORT_CUSTOM_REQUEST;
@@ -560,6 +562,31 @@ public class ContestCommandServiceTest extends IntegrationTest {
                 .hasMessage(NOT_FOUND_CONTEST.errorMessage());
     }
 
+    @Test
+    @DisplayName("[성공] 현재 진행 중인 대회가 9개이면 현재 대회로 지정할 수 있다.")
+    void 현재_진행_중인_대회가_9개이면_현재_대회로_지정할_수_있다() {
+        for (int i = 0; i < 9; i++) {
+            saveContest("현재 대회 " + i, true);
+        }
+
+        contestCommandService.toggleCurrent(contest.getId(), true);
+
+        final Contest updatedContest = contestRepository.findById(contest.getId()).orElseThrow();
+        assertThat(updatedContest.getIsCurrent()).isTrue();
+    }
+
+    @Test
+    @DisplayName("[실패] 현재 진행 중인 대회가 10개이면 현재 대회로 지정할 수 없다.")
+    void 현재_진행_중인_대회가_10개이면_현재_대회로_지정할_수_없다() {
+        for (int i = 0; i < 10; i++) {
+            saveContest("현재 대회 " + i, true);
+        }
+
+        assertThatThrownBy(() -> contestCommandService.toggleCurrent(contest.getId(), true))
+                .isInstanceOf(ContestException.class)
+                .hasMessage(CURRENT_CONTEST_LIMIT_EXCEEDED.errorMessage());
+    }
+
     private Invitation createInvitation(final String email) {
         return Invitation.builder()
                 .contestId(contest.getId())
@@ -567,5 +594,11 @@ public class ContestCommandServiceTest extends IntegrationTest {
                 .email(email)
                 .role(MemberRoleType.ROLE_외부멘토)
                 .build();
+    }
+
+    private Contest saveContest(final String contestName, final boolean isCurrent) {
+        final Contest newContest = createContestWithCategoryIdAndName(1L, contestName);
+        newContest.updateIsCurrent(isCurrent);
+        return contestRepository.save(newContest);
     }
 }
