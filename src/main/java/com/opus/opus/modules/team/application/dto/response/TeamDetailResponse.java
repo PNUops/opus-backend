@@ -19,6 +19,7 @@ public record TeamDetailResponse(
         String productionPath,
         String overview,
         List<Long> previewIds,
+        Boolean hasThumbnail,
         Boolean isLiked,
         Boolean isVoted,
         List<AwardInfo> awards
@@ -30,6 +31,7 @@ public record TeamDetailResponse(
             final String trackName,
             final List<TeamMemberResponse> teamMembers,
             final List<Long> previewIds,
+            final Boolean hasThumbnail,
             final List<AwardInfo> awards,
             final Boolean isLiked,
             final Boolean isVoted
@@ -49,6 +51,7 @@ public record TeamDetailResponse(
                 team.getProductionPath(),
                 team.getOverview(),
                 previewIds,
+                hasThumbnail,
                 isLiked,
                 isVoted,
                 awards

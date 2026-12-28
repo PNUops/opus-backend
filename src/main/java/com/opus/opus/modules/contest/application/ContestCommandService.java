@@ -75,7 +75,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class ContestCommandService {
 
-    private static final int MAX_CURRENT_CONTEST_COUNT = 2;
+    private static final int MAX_CURRENT_CONTEST_COUNT = 10;
 
     private final ContestRepository contestRepository;
     private final ContestSortRepository contestSortRepository;

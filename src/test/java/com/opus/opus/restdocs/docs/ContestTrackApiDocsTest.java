@@ -1,6 +1,8 @@
 package com.opus.opus.restdocs.docs;
 
 import static com.opus.opus.modules.contest.exception.ContestTrackExceptionType.TRACKNAME_DUPLICATED;
+import static com.opus.opus.modules.file.exception.FileExceptionType.NOT_EXISTS_MATCHING_IMAGE_ID;
+import static com.opus.opus.modules.file.exception.FileExceptionType.NOT_WEBP_CONVERTED;
 import static java.time.LocalDateTime.now;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willThrow;
@@ -18,18 +20,22 @@ import static org.springframework.restdocs.payload.PayloadDocumentation.response
 import static org.springframework.restdocs.request.RequestDocumentation.parameterWithName;
 import static org.springframework.restdocs.request.RequestDocumentation.pathParameters;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.opus.opus.member.MemberFixture;
 import com.opus.opus.modules.contest.application.dto.request.ContestTrackRequest;
 import com.opus.opus.modules.contest.application.dto.response.ContestTrackResponse;
 import com.opus.opus.modules.contest.exception.ContestTrackException;
+import com.opus.opus.modules.file.exception.FileException;
 import com.opus.opus.modules.member.domain.Member;
+import com.opus.opus.modules.team.application.dto.ImageResponse;
 import com.opus.opus.restdocs.RestDocsTest;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -160,6 +166,55 @@ public class ContestTrackApiDocsTest extends RestDocsTest {
                                 numberFieldWithPath("[].trackId", "분과 ID"),
                                 stringFieldWithPath("[].trackName", "분과 이름"),
                                 dateTimeFieldWithPath("[].updatedAt", "수정 일시")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[성공] 분과 기본 썸네일을 조회한다.")
+    void 분과_기본_썸네일을_조회한다() throws Exception {
+        when(contestTrackQueryService.getContestTrackDefaultThumbnail(any(), any()))
+                .thenReturn(new ImageResponse(new ByteArrayResource("test-image-content".getBytes()), "image/webp"));
+
+        mockMvc.perform(get("/contests/{contestId}/tracks/{trackId}/thumbnail", 1, 1))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("image/webp"))
+                .andDo(document("get-contest-track-thumbnail",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("trackId").description("분과 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 등록되지 않은 분과 기본 썸네일을 조회하면 실패한다.")
+    void 등록되지_않은_분과_기본_썸네일을_조회하면_실패한다() throws Exception {
+        when(contestTrackQueryService.getContestTrackDefaultThumbnail(any(), any()))
+                .thenThrow(new FileException(NOT_EXISTS_MATCHING_IMAGE_ID));
+
+        mockMvc.perform(get("/contests/{contestId}/tracks/{trackId}/thumbnail", 1, 1))
+                .andExpect(status().isNotFound())
+                .andDo(document("get-contest-track-thumbnail-fail-image-not-found",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("trackId").description("분과 ID")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 변환 중인 분과 기본 썸네일을 조회하면 실패한다.")
+    void 변환_중인_분과_기본_썸네일을_조회하면_실패한다() throws Exception {
+        when(contestTrackQueryService.getContestTrackDefaultThumbnail(any(), any()))
+                .thenThrow(new FileException(NOT_WEBP_CONVERTED));
+
+        mockMvc.perform(get("/contests/{contestId}/tracks/{trackId}/thumbnail", 1, 1))
+                .andExpect(status().isAccepted())
+                .andDo(document("get-contest-track-thumbnail-fail-converting",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("trackId").description("분과 ID")
                         )
                 ));
     }
