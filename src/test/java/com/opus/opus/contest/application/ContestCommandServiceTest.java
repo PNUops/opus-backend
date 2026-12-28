@@ -1,6 +1,6 @@
 package com.opus.opus.contest.application;
 
-import static com.opus.opus.contest.ContestFixture.createContest;
+import static com.opus.opus.contest.ContestFixture.createContestWithCategoryId;
 import static com.opus.opus.contest.ContestFixture.createContestWithCategoryIdAndName;
 import static com.opus.opus.contest.ContestSortFixture.createContestSort;
 import static com.opus.opus.modules.contest.domain.SortType.ASC;
@@ -80,7 +80,9 @@ public class ContestCommandServiceTest extends IntegrationTest {
 
     @BeforeEach
     void setUp() {
-        contest = contestRepository.save(createContest());
+        final ContestCategory contestCategory = contestCategoryRepository.save(
+                ContestCategoryFixture.createContestCategory());
+        contest = contestRepository.save(createContestWithCategoryId(contestCategory.getId()));
         contestSortRepository.save(createContestSort(contest));
     }
 
