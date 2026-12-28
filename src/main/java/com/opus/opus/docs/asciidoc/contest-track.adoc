@@ -91,6 +91,35 @@ include::{snippets}/get-all-contest-track/http-response.adoc[]
 .Response Body's Fields
 include::{snippets}/get-all-contest-track/response-fields.adoc[]
 
+== `GET`: 분과 기본 썸네일 조회
+
+분과에 등록된 기본 썸네일만 반환합니다. 등록된 이미지가 없으면 시스템 기본 이미지로 대체하지 않고 404를 반환합니다.
+
+.HTTP Request
+include::{snippets}/get-contest-track-thumbnail/http-request.adoc[]
+
+.HTTP Response
+include::{snippets}/get-contest-track-thumbnail/http-response.adoc[]
+
+.Path Parameters
+include::{snippets}/get-contest-track-thumbnail/path-parameters.adoc[]
+
+=== ⚠️ 실패 케이스
+
+.❌ Case 1: 등록되지 않은 이미지
+[%collapsible]
+====
+include::{snippets}/get-contest-track-thumbnail-fail-image-not-found/http-request.adoc[]
+include::{snippets}/get-contest-track-thumbnail-fail-image-not-found/http-response.adoc[]
+====
+
+.❌ Case 2: 변환 중인 이미지
+[%collapsible]
+====
+include::{snippets}/get-contest-track-thumbnail-fail-converting/http-request.adoc[]
+include::{snippets}/get-contest-track-thumbnail-fail-converting/http-response.adoc[]
+====
+
 == `POST`: 분과 기본 썸네일 등록
 
 .HTTP Request Headers
