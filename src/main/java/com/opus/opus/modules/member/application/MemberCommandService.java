@@ -21,6 +21,7 @@ import static com.opus.opus.modules.member.exception.MemberExceptionType.EMAIL_A
 import static com.opus.opus.modules.member.exception.MemberExceptionType.EMAIL_AUTH_MAIL_BUSY;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.FAKE_MEMBER_ADMIN_PERMISSION_NOT_MANAGEABLE;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.FAKE_MEMBER_NOT_MANAGEABLE;
+import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_EMAIL_OR_PASSWORD;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_ADMIN;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOUND_MEMBER;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOUND_STAFF_INFO;
@@ -162,9 +163,10 @@ public class MemberCommandService {
     }
 
     public SignInResponse signIn(final SignInRequest request) {
-        final Member member = memberConvenience.getValidateExistMemberByEmail(request.email());
+        final Member member = memberConvenience.findByEmail(request.email())
+                .orElseThrow(() -> new MemberException(INVALID_EMAIL_OR_PASSWORD));
         checkGeneralMember(member);
-        checkCorrectPassword(member.getPassword(), request.password());
+        checkSignInPassword(member.getPassword(), request.password());
 
         final List<String> roles = member.getRoles().stream()
                 .map(MemberRoleType::toString)
@@ -321,6 +323,12 @@ public class MemberCommandService {
     private void checkCorrectPassword(final String savePassword, final String inputPassword) {
         if (!passwordEncoder.matches(inputPassword, savePassword)) {
             throw new MemberException(CANNOT_MATCH_PASSWORD);
+        }
+    }
+
+    private void checkSignInPassword(final String savePassword, final String inputPassword) {
+        if (!passwordEncoder.matches(inputPassword, savePassword)) {
+            throw new MemberException(INVALID_EMAIL_OR_PASSWORD);
         }
     }
 

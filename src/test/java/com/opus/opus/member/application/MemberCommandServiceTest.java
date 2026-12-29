@@ -17,6 +17,7 @@ import static com.opus.opus.modules.member.exception.MemberExceptionType.CANNOT_
 import static com.opus.opus.modules.member.exception.MemberExceptionType.CANNOT_CHANGE_OWN_ADMIN_PERMISSION;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.CANNOT_CHANGE_OWN_ROLE;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.CANNOT_WITHDRAW_SELF;
+import static com.opus.opus.modules.member.exception.MemberExceptionType.INVALID_EMAIL_OR_PASSWORD;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_ADMIN;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOUND_MEMBER;
 import static com.opus.opus.modules.member.exception.MemberExceptionType.NOT_FOUND_STAFF_INFO;
@@ -367,6 +368,38 @@ public class MemberCommandServiceTest extends IntegrationTest {
 
         assertThat(response.memberId()).isEqualTo(teamLeader.getId());
         assertThat(response.token()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("[실패] 가입되지 않은 이메일이면 로그인할 수 없다.")
+    void 가입되지_않은_이메일이면_로그인할_수_없다() {
+        final SignInRequest request = new SignInRequest("notfound@pusan.ac.kr", "123456789");
+
+        assertThatThrownBy(() -> memberCommandService.signIn(request))
+                .isInstanceOf(MemberException.class)
+                .hasMessage(INVALID_EMAIL_OR_PASSWORD.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[실패] 비밀번호가 일치하지 않으면 로그인할 수 없다.")
+    void 비밀번호가_일치하지_않으면_로그인할_수_없다() {
+        final SignInRequest request = new SignInRequest(teamLeader.getEmail(), "wrongPassword!");
+
+        assertThatThrownBy(() -> memberCommandService.signIn(request))
+                .isInstanceOf(MemberException.class)
+                .hasMessage(INVALID_EMAIL_OR_PASSWORD.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[실패] 탈퇴한 회원은 로그인할 수 없다.")
+    void 탈퇴한_회원은_로그인할_수_없다() {
+        memberRepository.delete(teamLeader);
+        memberRepository.flush();
+        final SignInRequest request = new SignInRequest(teamLeader.getEmail(), "123456789");
+
+        assertThatThrownBy(() -> memberCommandService.signIn(request))
+                .isInstanceOf(MemberException.class)
+                .hasMessage(INVALID_EMAIL_OR_PASSWORD.errorMessage());
     }
 
     @Test
