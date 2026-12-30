@@ -129,30 +129,14 @@ public class Team extends BaseEntity {
         if (request.contestId() != null) {
             this.contestId = request.contestId();
         }
-        if (request.trackId() != null) {
-            this.trackId = request.trackId();
-        }
-        if (request.teamName() != null) {
-            this.teamName = request.teamName();
-        }
-        if (request.projectName() != null) {
-            this.projectName = request.projectName();
-        }
-        if (request.professorName() != null) {
-            this.professorName = request.professorName();
-        }
-        if (request.overview() != null) {
-            this.overview = request.overview();
-        }
-        if (request.githubPath() != null) {
-            this.githubPath = request.githubPath();
-        }
-        if (request.productionPath() != null) {
-            this.productionPath = request.productionPath();
-        }
-        if (request.youTubePath() != null) {
-            this.youTubePath = request.youTubePath();
-        }
+        this.trackId = request.trackId().orElse(this.trackId);
+        this.teamName = request.teamName().orElse(this.teamName);
+        this.projectName = request.projectName().orElse(this.projectName);
+        this.professorName = request.professorName().orElse(this.professorName);
+        this.overview = request.overview().orElse(this.overview);
+        this.githubPath = request.githubPath().orElse(this.githubPath);
+        this.productionPath = request.productionPath().orElse(this.productionPath);
+        this.youTubePath = request.youTubePath().orElse(this.youTubePath);
     }
 
     public void submit() {

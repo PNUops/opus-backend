@@ -58,6 +58,9 @@ dependencies {
     implementation 'org.apache.poi:poi-ooxml:5.2.5'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.1.37'
+
+    // 부분 수정 요청에서 안 보낸 값과 null 구분
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
 }
 
 ext {
