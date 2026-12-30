@@ -20,7 +20,7 @@ public interface ContestSubmissionRepository extends JpaRepository<ContestSubmis
             FROM ContestSubmission s
             JOIN s.submissionItem item
             JOIN Team team ON team.id = s.teamId
-            JOIN ContestTrack track ON track.id = team.trackId
+            LEFT JOIN ContestTrack track ON track.id = team.trackId
             LEFT JOIN FileDocument fd ON fd.submissionId = s.id
             LEFT JOIN fd.file f
             WHERE item.contest.id = :contestId
@@ -41,7 +41,7 @@ public interface ContestSubmissionRepository extends JpaRepository<ContestSubmis
             FROM ContestSubmission s
             JOIN s.submissionItem item
             JOIN Team team ON team.id = s.teamId
-            JOIN ContestTrack track ON track.id = team.trackId
+            LEFT JOIN ContestTrack track ON track.id = team.trackId
             WHERE item.contest.id = :contestId
             """)
     List<DownloadSubmissionRow> findDownloadSubmissions(@Param("contestId") Long contestId);

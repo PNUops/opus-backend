@@ -75,8 +75,8 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                                 arrayFieldWithPath("targets", "다운로드 대상 목록"),
                                 numberFieldWithPath("targets[].submissionItemId", "제출 항목 ID"),
                                 stringFieldWithPath("targets[].submissionItemName", "제출 항목명"),
-                                numberFieldWithPath("targets[].trackId", "분과 ID"),
-                                stringFieldWithPath("targets[].trackName", "분과명"),
+                                numberFieldWithPath("targets[].trackId", "분과 ID (분과가 없는 팀은 null)").optional(),
+                                stringFieldWithPath("targets[].trackName", "분과명 (분과가 없는 팀은 null)").optional(),
                                 numberFieldWithPath("targets[].submittedTeamCount", "제출 팀 수"),
                                 numberFieldWithPath("targets[].estimatedSize", "예상 용량 (byte)")
                         )
@@ -91,7 +91,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                 .thenReturn(new SubmissionDownload("2026-PNUops_20260605.zip", body));
 
         final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
-                new DownloadTargetRequest(3L, 2L), new DownloadTargetRequest(3L, 5L)));
+                new DownloadTargetRequest(3L, 2L), new DownloadTargetRequest(3L, null)));
 
         mockMvc.perform(post("/contests/{contestId}/submissions/downloads", 1)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
@@ -104,7 +104,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                         requestFields(
                                 arrayFieldWithPath("targets", "다운로드 대상 조합"),
                                 numberFieldWithPath("targets[].submissionItemId", "제출 항목 ID"),
-                                numberFieldWithPath("targets[].trackId", "분과 ID (선택, 생략 시 전체 분과)").optional()
+                                numberFieldWithPath("targets[].trackId", "분과 ID (분과가 없는 팀은 null)").optional()
                         ),
                         responseHeaders(
                                 headerWithName(HttpHeaders.CONTENT_TYPE).description("application/zip"),
