@@ -19,7 +19,6 @@ import com.opus.opus.contest.ContestTrackFixture;
 import com.opus.opus.helper.IntegrationTest;
 import com.opus.opus.member.MemberFixture;
 import com.opus.opus.modules.contest.application.ContestVoteQueryService;
-import com.opus.opus.modules.contest.application.dto.response.AdmissionYearResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestRankingResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestVoteLogResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestVoteReportResponse;
@@ -402,64 +401,6 @@ public class ContestVoteQueryServiceTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[성공] 투표 리포트에서 입학연도별 투표자 구성을 조회하고 학생이 아닌 투표자는 학번이 숫자여도 따로 집계된다.")
-    void 투표_리포트에서_입학연도별_투표자_구성을_조회하고_학생이_아닌_투표자는_학번이_숫자여도_따로_집계된다() {
-        final Member student2021 = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202112345@pusan.ac.kr", ROLE_학생));
-        final Member otherStudent2021 = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202154321@pusan.ac.kr", ROLE_학생));
-        final Member student2023 = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202312345@pusan.ac.kr", ROLE_학생));
-        final Member professor = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("201012345@pusan.ac.kr", ROLE_교수));
-        teamVoteRepository.save(createTeamVote(team, student2021.getId()));
-        teamVoteRepository.save(createTeamVote(team, otherStudent2021.getId()));
-        teamVoteRepository.save(createTeamVote(team, student2023.getId()));
-        teamVoteRepository.save(createTeamVote(team, professor.getId()));
-
-        final ContestVoteReportResponse response = contestVoteQueryService.getVoteReport(contest.getId());
-
-        assertThat(response.admissionYears())
-                .extracting(AdmissionYearResponse::admissionYear, AdmissionYearResponse::voterCount,
-                        AdmissionYearResponse::ratio)
-                .containsExactly(
-                        tuple(2021, 2L, 50.0),
-                        tuple(2023, 1L, 25.0),
-                        tuple(null, 1L, 25.0)
-                );
-    }
-
-    @Test
-    @DisplayName("[성공] 투표 리포트에서 학번이 없거나 4자리 미만이거나 탈퇴한 투표자는 입학연도 없이 집계된다.")
-    void 투표_리포트에서_학번이_없거나_4자리_미만이거나_탈퇴한_투표자는_입학연도_없이_집계된다() {
-        final Member student2022 = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202212345@pusan.ac.kr", ROLE_학생));
-        final Member shortStudentIdMember = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("123@pusan.ac.kr", ROLE_학생));
-        final Member socialMember = memberRepository.save(
-                MemberFixture.createSocialMember("social@gmail.com", "google-social-id"));
-        final Member withdrawnStudent = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202112345@pusan.ac.kr", ROLE_학생));
-        teamVoteRepository.save(createTeamVote(team, student2022.getId()));
-        teamVoteRepository.save(createTeamVote(team, shortStudentIdMember.getId()));
-        teamVoteRepository.save(createTeamVote(team, socialMember.getId()));
-        teamVoteRepository.save(createTeamVote(team, withdrawnStudent.getId()));
-        memberRepository.delete(withdrawnStudent);
-        entityManager.flush();
-        entityManager.clear();
-
-        final ContestVoteReportResponse response = contestVoteQueryService.getVoteReport(contest.getId());
-
-        assertThat(response.admissionYears())
-                .extracting(AdmissionYearResponse::admissionYear, AdmissionYearResponse::voterCount,
-                        AdmissionYearResponse::ratio)
-                .containsExactly(
-                        tuple(2022, 1L, 25.0),
-                        tuple(null, 3L, 75.0)
-                );
-    }
-
-    @Test
     @DisplayName("[성공] 투표 리포트에서 분과 안 순위로 득표한 분과별 1~3위를 동점 팀까지 조회할 수 있다.")
     void 투표_리포트에서_분과_안_순위로_득표한_분과별_1_3위를_동점_팀까지_조회할_수_있다() {
         final ContestTrack track = contestTrackRepository.save(ContestTrackFixture.createTrack(contest));
@@ -512,7 +453,6 @@ public class ContestVoteQueryServiceTest extends IntegrationTest {
         assertThat(response.trackTopRankings())
                 .flatExtracting(TrackRankingResponse::rankings)
                 .isEmpty();
-        assertThat(response.admissionYears()).isEmpty();
         assertThat(response.voteUsages())
                 .extracting(VoteUsageResponse::voterCount)
                 .containsOnly(0L);

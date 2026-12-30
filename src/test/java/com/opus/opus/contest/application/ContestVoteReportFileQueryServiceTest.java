@@ -21,6 +21,7 @@ import com.opus.opus.modules.member.domain.dao.MemberRepository;
 import com.opus.opus.modules.team.domain.Team;
 import com.opus.opus.modules.team.domain.dao.TeamRepository;
 import com.opus.opus.modules.team.domain.dao.TeamVoteRepository;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -44,6 +45,8 @@ public class ContestVoteReportFileQueryServiceTest extends IntegrationTest {
     private TeamVoteRepository teamVoteRepository;
     @Autowired
     private MemberRepository memberRepository;
+    @Autowired
+    private EntityManager entityManager;
 
     private Contest contest;
 
@@ -98,19 +101,23 @@ public class ContestVoteReportFileQueryServiceTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[성공] 투표 결과 PDF에 투표자의 역할과 입학연도를 표시한다.")
-    void 투표_결과_PDF에_투표자의_역할과_입학연도를_표시한다() throws Exception {
-        final Member student = memberRepository.save(
-                MemberFixture.createMemberWithEmailAndRole("202112345@pusan.ac.kr", ROLE_학생));
+    @DisplayName("[성공] 투표 결과 PDF에 투표자의 역할을 표시하고 탈퇴한 투표자는 탈퇴한 회원으로 표시한다.")
+    void 투표_결과_PDF에_투표자의_역할을_표시하고_탈퇴한_투표자는_탈퇴한_회원으로_표시한다() throws Exception {
+        final Member student = memberRepository.save(MemberFixture.createMemberWithRole("학생", 1, ROLE_학생));
+        final Member withdrawnStudent = memberRepository.save(MemberFixture.createMemberWithRole("탈퇴", 2, ROLE_학생));
         final Team team = teamRepository.save(createTeamWithContestIdAndTeamName(contest.getId(), "스마트화분팀"));
         teamVoteRepository.save(createTeamVote(team, student.getId()));
+        teamVoteRepository.save(createTeamVote(team, withdrawnStudent.getId()));
+        memberRepository.delete(withdrawnStudent);
+        entityManager.flush();
+        entityManager.clear();
 
         final FileDownload download = contestVoteReportFileQueryService.generateVoteReportPdf(contest.getId());
 
         try (PDDocument document = Loader.loadPDF(download.resource().getContentAsByteArray())) {
             assertThat(new PDFTextStripper().getText(document))
-                    .contains("학생", "2021학번")
-                    .doesNotContain("ROLE_", "알 수 없음(탈퇴 회원)", "학번 없음(교직원·탈퇴 등)");
+                    .contains("학생 1명 (50.0%)", "탈퇴한 회원 1명 (50.0%)")
+                    .doesNotContain("ROLE_");
         }
     }
 
