@@ -2,7 +2,7 @@ package com.opus.opus.contest;
 
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.PDF;
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.ZIP;
-import static com.opus.opus.modules.contest.domain.SubmissionVisibility.PUBLIC;
+import static com.opus.opus.modules.contest.domain.SubmissionVisibility.MEMBER;
 
 import com.opus.opus.modules.contest.application.dto.request.ContestSubmissionItemRequest;
 import com.opus.opus.modules.contest.domain.Contest;
@@ -40,7 +40,7 @@ public class ContestSubmissionItemFixture {
                 .startAt(startAt)
                 .endAt(endAt)
                 .allowLateSubmission(true)
-                .visibility(PUBLIC)
+                .visibility(MEMBER)
                 .contest(contest)
                 .contestTrack(contestTrack)
                 .build();
@@ -81,7 +81,7 @@ public class ContestSubmissionItemFixture {
                 .startAt(LocalDateTime.now().minusDays(1))
                 .endAt(LocalDateTime.now().plusDays(7))
                 .allowLateSubmission(false)
-                .visibility(SubmissionVisibility.PUBLIC)
+                .visibility(SubmissionVisibility.MEMBER)
                 .contest(contest);
     }
 
@@ -96,7 +96,7 @@ public class ContestSubmissionItemFixture {
                 LocalDateTime.of(2026, 7, 1, 0, 0),
                 LocalDateTime.of(2026, 7, 31, 23, 59),
                 true,
-                PUBLIC
+                MEMBER
         );
     }
 
@@ -112,7 +112,7 @@ public class ContestSubmissionItemFixture {
                 startAt,
                 endAt,
                 true,
-                PUBLIC
+                MEMBER
         );
     }
 

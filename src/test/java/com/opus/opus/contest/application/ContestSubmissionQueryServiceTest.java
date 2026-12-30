@@ -223,18 +223,6 @@ public class ContestSubmissionQueryServiceTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[성공] PUBLIC 제출물은 팀 비소속 회원도 조회할 수 있다.")
-    void PUBLIC_제출물은_비소속_회원도_조회한다() {
-        prepareTeamAndMember();
-        final ContestSubmission submission = saveSubmissionWithVisibility(SubmissionVisibility.PUBLIC);
-
-        final ContestSubmissionDetailResponse response = contestSubmissionQueryService.getSubmissionDetail(
-                contest.getId(), submission.getId(), member);
-
-        assertThat(response.submissionId()).isEqualTo(submission.getId());
-    }
-
-    @Test
     @DisplayName("[성공] MEMBER 제출물은 로그인한 회원이면 조회할 수 있다.")
     void MEMBER_제출물은_로그인_회원이_조회한다() {
         prepareTeamAndMember();

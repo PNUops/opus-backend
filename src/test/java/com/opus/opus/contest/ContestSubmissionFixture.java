@@ -18,7 +18,7 @@ public class ContestSubmissionFixture {
                 .startAt(LocalDateTime.now().minusDays(1))
                 .endAt(LocalDateTime.now().plusDays(7))
                 .allowLateSubmission(false)
-                .visibility(SubmissionVisibility.PUBLIC)
+                .visibility(SubmissionVisibility.MEMBER)
                 .allowedFileFormats(Set.of(SubmissionFileFormat.PDF))
                 .contest(contest)
                 .build();
@@ -32,7 +32,7 @@ public class ContestSubmissionFixture {
                 .startAt(LocalDateTime.now().minusDays(14))
                 .endAt(LocalDateTime.now().minusDays(1))
                 .allowLateSubmission(false)
-                .visibility(SubmissionVisibility.PUBLIC)
+                .visibility(SubmissionVisibility.MEMBER)
                 .allowedFileFormats(Set.of(SubmissionFileFormat.PDF))
                 .contest(contest)
                 .build();
@@ -46,7 +46,7 @@ public class ContestSubmissionFixture {
                 .startAt(endAt.minusDays(7))
                 .endAt(endAt)
                 .allowLateSubmission(false)
-                .visibility(SubmissionVisibility.PUBLIC)
+                .visibility(SubmissionVisibility.MEMBER)
                 .allowedFileFormats(Set.of(SubmissionFileFormat.PDF))
                 .contest(contest)
                 .build();

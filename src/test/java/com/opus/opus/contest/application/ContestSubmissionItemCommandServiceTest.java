@@ -6,7 +6,7 @@ import static com.opus.opus.contest.ContestSubmissionItemFixture.createSubmissio
 import static com.opus.opus.contest.ContestTrackFixture.createTrack;
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.PDF;
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.ZIP;
-import static com.opus.opus.modules.contest.domain.SubmissionVisibility.PUBLIC;
+import static com.opus.opus.modules.contest.domain.SubmissionVisibility.MEMBER;
 import static com.opus.opus.modules.contest.domain.SubmissionVisibility.TEAM;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_FOUND_CONTEST;
 import static com.opus.opus.modules.contest.exception.ContestSubmissionItemExceptionType.INVALID_SUBMISSION_ITEM_FOR_CONTEST;
@@ -60,7 +60,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
         track = contestTrackRepository.save(createTrack(contest));
         request = new ContestSubmissionItemRequest(
                 "발표자료", track.getId(), "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
     }
 
     @Test
@@ -75,7 +75,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
         assertThat(submissionItem.getContest().getId()).isEqualTo(contest.getId());
         assertThat(submissionItem.getContestTrack().getId()).isEqualTo(track.getId());
         assertThat(submissionItem.getAllowedFileFormats()).containsExactlyInAnyOrder(PDF, ZIP);
-        assertThat(submissionItem.getVisibility()).isEqualTo(PUBLIC);
+        assertThat(submissionItem.getVisibility()).isEqualTo(MEMBER);
     }
 
     @Test
@@ -83,7 +83,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
     void 분과_ID가_없으면_전체_분과_대상_제출_항목이_생성된다() {
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", null, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request);
 
@@ -105,7 +105,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
     void 존재하지_않는_분과면_제출_항목_생성에_실패한다() {
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", 999L, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         assertThatThrownBy(() -> contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request))
                 .isInstanceOf(ContestTrackException.class)
@@ -117,7 +117,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
     void 시작일시가_마감일시보다_이후면_제출_항목_생성에_실패한다() {
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", null, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 8, 1, 0, 0), LocalDateTime.of(2026, 7, 1, 0, 0), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 8, 1, 0, 0), LocalDateTime.of(2026, 7, 1, 0, 0), true, MEMBER);
 
         assertThatThrownBy(() -> contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request))
                 .isInstanceOf(ContestSubmissionItemException.class)
@@ -129,7 +129,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
     void 허용_파일_형식이_없어도_제출_항목이_생성된다() {
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", null, "파일 제출이 없는 항목입니다.", null,
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request);
 
@@ -144,7 +144,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
         final String maxLengthDescription = "a".repeat(3000);
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", null, maxLengthDescription, List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request);
 
@@ -158,7 +158,7 @@ class ContestSubmissionItemCommandServiceTest extends IntegrationTest {
         final LocalDateTime sameTime = LocalDateTime.of(2026, 7, 1, 0, 0);
         final ContestSubmissionItemRequest request = new ContestSubmissionItemRequest(
                 "발표자료", null, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, sameTime, sameTime, true, PUBLIC);
+                50, 3, sameTime, sameTime, true, MEMBER);
 
         assertThatThrownBy(() -> contestSubmissionItemCommandService.createSubmissionItem(contest.getId(), request))
                 .isInstanceOf(ContestSubmissionItemException.class)
