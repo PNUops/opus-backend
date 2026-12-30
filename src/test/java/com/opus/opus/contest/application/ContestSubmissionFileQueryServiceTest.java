@@ -332,7 +332,9 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     @DisplayName("[성공] 일부 파일만 서버에 없으면 있는 파일과 누락된 파일 목록을 zip에 담는다.")
     void 일부_파일만_서버에_없으면_있는_파일과_누락된_파일_목록을_zip에_담는다() throws Exception {
         removePhysicalFile(fileAi1);
-        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(new DownloadTargetRequest(item.getId(), null)));
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(item.getId(), trackWeb.getId())));
 
         final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -348,7 +350,9 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     @Test
     @DisplayName("[성공] zip을 만드는 도중 파일이 삭제되면 나머지 파일과 누락된 파일 목록을 담는다.")
     void zip을_만드는_도중_파일이_삭제되면_나머지_파일과_누락된_파일_목록을_담는다() throws Exception {
-        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(new DownloadTargetRequest(item.getId(), null)));
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(item.getId(), trackWeb.getId())));
 
         final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
         removePhysicalFile(fileAi1);
@@ -371,8 +375,8 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
         removePhysicalFile(missingFile);
 
         final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
-                new DownloadTargetRequest(item.getId(), null),
-                new DownloadTargetRequest(otherItem.getId(), null)));
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(otherItem.getId(), trackAi.getId())));
 
         final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -390,7 +394,9 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     @DisplayName("[실패] 선택한 대상의 파일이 모두 서버에 없으면 예외가 발생한다.")
     void 선택한_대상의_파일이_모두_서버에_없으면_예외가_발생한다() {
         when(fileStorage.exists(any())).thenReturn(false);
-        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(new DownloadTargetRequest(item.getId(), null)));
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(item.getId(), trackWeb.getId())));
 
         assertThatThrownBy(() -> contestSubmissionFileQueryService.generateDownload(contest.getId(), request))
                 .isInstanceOf(FileException.class)
