@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.openapitools.jackson.nullable.JsonNullable;
 
-// 안 보낸 항목은 undefined, null로 보낸 항목은 of(null)이다. 대회는 비울 수 없어 JsonNullable을 쓰지 않는다.
 public record TeamUpdateRequest(
         Long contestId,
 
