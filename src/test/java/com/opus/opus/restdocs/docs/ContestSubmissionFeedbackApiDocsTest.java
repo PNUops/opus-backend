@@ -427,7 +427,7 @@ public class ContestSubmissionFeedbackApiDocsTest extends RestDocsTest {
                                 parameterWithName("fileId").description("첨부파일 ID")
                         ),
                         requestHeaders(
-                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생)")
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
                         )
                 ));
     }
@@ -451,7 +451,7 @@ public class ContestSubmissionFeedbackApiDocsTest extends RestDocsTest {
                                 parameterWithName("fileId").description("첨부파일 ID")
                         ),
                         requestHeaders(
-                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생)")
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
                         )
                 ));
     }
@@ -475,7 +475,7 @@ public class ContestSubmissionFeedbackApiDocsTest extends RestDocsTest {
                                 parameterWithName("fileId").description("존재하지 않는 첨부파일 ID")
                         ),
                         requestHeaders(
-                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생)")
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
                         )
                 ));
     }
@@ -882,7 +882,7 @@ public class ContestSubmissionFeedbackApiDocsTest extends RestDocsTest {
                                 parameterWithName("fileId").description("첨부파일 ID")
                         ),
                         requestHeaders(
-                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생)")
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
                         )
                 ));
     }
@@ -905,7 +905,31 @@ public class ContestSubmissionFeedbackApiDocsTest extends RestDocsTest {
                                 parameterWithName("fileId").description("첨부파일 ID")
                         ),
                         requestHeaders(
-                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생)")
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
+                        )
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 피드백 작성자나 팀원이 아닌 회원이 첨부파일을 다운로드하면 404 에러를 반환한다.")
+    void 피드백_작성자나_팀원이_아닌_회원이_첨부파일을_다운로드하면_404_에러를_반환한다() throws Exception {
+        when(contestSubmissionFeedbackQueryService.downloadFeedbackFile(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new TeamMemberException(TEAM_MEMBER_NOT_FOUND_IN_TEAM));
+
+        mockMvc.perform(get("/contests/{contestId}/teams/{teamId}/submission-items/{submissionItemId}/feedbacks/{feedbackId}/files/{fileId}",
+                        1, 3, 12, 50, 201)
+                        .header(HttpHeaders.AUTHORIZATION, MENTOR_TOKEN))
+                .andExpect(status().isNotFound())
+                .andDo(document("download-submission-feedback-file-fail-not-writer-or-team-member",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("teamId").description("팀 ID"),
+                                parameterWithName("submissionItemId").description("제출 항목 ID"),
+                                parameterWithName("feedbackId").description("피드백 ID"),
+                                parameterWithName("fileId").description("첨부파일 ID")
+                        ),
+                        requestHeaders(
+                                headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")
                         )
                 ));
     }

@@ -6,12 +6,18 @@ import static com.opus.opus.modules.contest.exception.ContestSubmissionItemExcep
 import static com.opus.opus.modules.contest.exception.ContestSubmissionItemExceptionType.NOT_FOUND_SUBMISSION_ITEM;
 import static com.opus.opus.modules.file.exception.FileExceptionType.NOT_FOUND;
 import static com.opus.opus.modules.member.domain.MemberRoleType.ROLE_관리자;
+import static com.opus.opus.modules.member.domain.MemberRoleType.ROLE_교수;
 import static com.opus.opus.modules.member.domain.MemberRoleType.ROLE_외부멘토;
+import static com.opus.opus.modules.member.domain.MemberRoleType.ROLE_학생;
 import static com.opus.opus.modules.team.exception.TeamExceptionType.TEAM_NOT_IN_CONTEST;
+import static com.opus.opus.modules.team.exception.TeamMemberExceptionType.TEAM_MEMBER_NOT_FOUND_IN_TEAM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 import com.opus.opus.contest.ContestFixture;
+import com.opus.opus.contest.ContestMemberFixture;
 import com.opus.opus.contest.ContestSubmissionFeedbackFixture;
 import com.opus.opus.contest.ContestSubmissionFixture;
 import com.opus.opus.helper.IntegrationTest;
@@ -23,6 +29,7 @@ import com.opus.opus.modules.contest.domain.Contest;
 import com.opus.opus.modules.contest.domain.ContestSubmission;
 import com.opus.opus.modules.contest.domain.ContestSubmissionFeedback;
 import com.opus.opus.modules.contest.domain.ContestSubmissionItem;
+import com.opus.opus.modules.contest.domain.dao.ContestMemberRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestSubmissionFeedbackRepository;
 import com.opus.opus.modules.contest.domain.dao.ContestSubmissionItemRepository;
@@ -30,6 +37,7 @@ import com.opus.opus.modules.contest.domain.dao.ContestSubmissionRepository;
 import com.opus.opus.modules.contest.exception.ContestException;
 import com.opus.opus.modules.contest.exception.ContestSubmissionFeedbackException;
 import com.opus.opus.modules.contest.exception.ContestSubmissionItemException;
+import com.opus.opus.modules.file.application.dto.FileDownload;
 import com.opus.opus.modules.file.domain.File;
 import com.opus.opus.modules.file.domain.FileFeedback;
 import com.opus.opus.modules.file.domain.dao.FileFeedbackRepository;
@@ -37,10 +45,15 @@ import com.opus.opus.modules.file.exception.FileException;
 import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.member.domain.dao.MemberRepository;
 import com.opus.opus.modules.team.domain.Team;
+import com.opus.opus.modules.team.domain.TeamMember;
+import com.opus.opus.modules.team.domain.TeamMemberRoleType;
+import com.opus.opus.modules.team.domain.dao.TeamMemberRepository;
 import com.opus.opus.modules.team.domain.dao.TeamRepository;
 import com.opus.opus.modules.team.exception.TeamException;
+import com.opus.opus.modules.team.exception.TeamMemberException;
 import com.opus.opus.team.TeamFixture;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,6 +75,10 @@ public class ContestSubmissionFeedbackQueryServiceTest extends IntegrationTest {
     @Autowired
     private TeamRepository teamRepository;
     @Autowired
+    private TeamMemberRepository teamMemberRepository;
+    @Autowired
+    private ContestMemberRepository contestMemberRepository;
+    @Autowired
     private MemberRepository memberRepository;
     @Autowired
     private FileFeedbackRepository fileFeedbackRepository;
@@ -75,6 +92,8 @@ public class ContestSubmissionFeedbackQueryServiceTest extends IntegrationTest {
 
     @BeforeEach
     void setUp() {
+        when(fileStorage.load(any())).thenReturn("feedback".getBytes());
+
         contest = contestRepository.save(ContestFixture.createContest());
         team = teamRepository.save(TeamFixture.createTeamWithContestId(contest.getId()));
         submissionItem = submissionItemRepository.save(ContestSubmissionFixture.createSubmissionItem(contest));
@@ -160,11 +179,7 @@ public class ContestSubmissionFeedbackQueryServiceTest extends IntegrationTest {
     @DisplayName("[성공] 피드백에 첨부된 파일이 함께 조회된다.")
     void 피드백에_첨부된_파일이_함께_조회된다() {
         final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
-        final FileFeedback fileFeedback = fileFeedbackRepository.save(FileFeedback.builder()
-                .file(File.create("피드백.pdf", "files/2026-06-21/feedback.pdf", "application/pdf", 524288L))
-                .feedbackId(feedback.getId())
-                .fileOrder(0)
-                .build());
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
 
         final List<ContestSubmissionFeedbackResponse> response =
                 feedbackQueryService.getFeedbacks(contest.getId(), team.getId(), submissionItem.getId(), admin);
@@ -231,6 +246,86 @@ public class ContestSubmissionFeedbackQueryServiceTest extends IntegrationTest {
                 feedbackQueryService.getFeedback(contest.getId(), team.getId(), submissionItem.getId(), member.getId()))
                 .isInstanceOf(ContestSubmissionFeedbackException.class)
                 .hasMessage(NOT_FOUND_FEEDBACK.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[성공] 피드백을 작성한 외부멘토는 첨부파일을 다운로드할 수 있다.")
+    void 피드백을_작성한_외부멘토는_첨부파일을_다운로드할_수_있다() {
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        final FileDownload result = feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), member);
+
+        assertThat(result.fileName()).isEqualTo("피드백.pdf");
+    }
+
+    @Test
+    @DisplayName("[성공] 피드백을 작성한 교수는 첨부파일을 다운로드할 수 있다.")
+    void 피드백을_작성한_교수는_첨부파일을_다운로드할_수_있다() {
+        final Member professor = memberRepository.save(MemberFixture.createMemberWithRole("교수", 1, ROLE_교수));
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(professor));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        final FileDownload result = feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), professor);
+
+        assertThat(result.fileName()).isEqualTo("피드백.pdf");
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자는 피드백 첨부파일을 다운로드할 수 있다.")
+    void 관리자는_피드백_첨부파일을_다운로드할_수_있다() {
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        final FileDownload result = feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), admin);
+
+        assertThat(result.fileName()).isEqualTo("피드백.pdf");
+    }
+
+    @Test
+    @DisplayName("[성공] 피드백을 받은 팀의 팀원은 첨부파일을 다운로드할 수 있다.")
+    void 피드백을_받은_팀의_팀원은_첨부파일을_다운로드할_수_있다() {
+        final Member student = memberRepository.save(MemberFixture.createMemberWithRole("학생", 1, ROLE_학생));
+        joinTeam(student, team);
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        final FileDownload result = feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), student);
+
+        assertThat(result.fileName()).isEqualTo("피드백.pdf");
+    }
+
+    @Test
+    @DisplayName("[실패] 같은 팀을 담당해도 피드백 작성자가 아니면 첨부파일을 다운로드할 수 없다.")
+    void 같은_팀을_담당해도_피드백_작성자가_아니면_첨부파일을_다운로드할_수_없다() {
+        final Member professor = memberRepository.save(MemberFixture.createMemberWithRole("교수", 1, ROLE_교수));
+        contestMemberRepository.save(
+                ContestMemberFixture.createContestMember(contest, professor.getId(), List.of(team.getId())));
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        assertThatThrownBy(() -> feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), professor))
+                .isInstanceOf(TeamMemberException.class)
+                .hasMessage(TEAM_MEMBER_NOT_FOUND_IN_TEAM.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[실패] 다른 팀의 학생은 피드백 첨부파일을 다운로드할 수 없다.")
+    void 다른_팀의_학생은_피드백_첨부파일을_다운로드할_수_없다() {
+        final Member student = memberRepository.save(MemberFixture.createMemberWithRole("학생", 1, ROLE_학생));
+        joinTeam(student, teamRepository.save(TeamFixture.createTeamWithContestId(contest.getId())));
+        final ContestSubmissionFeedback feedback = feedbackRepository.save(createFeedback(member));
+        final FileFeedback fileFeedback = saveFeedbackFile(feedback);
+
+        assertThatThrownBy(() -> feedbackQueryService.downloadFeedbackFile(
+                contest.getId(), team.getId(), submissionItem.getId(), feedback.getId(), fileFeedback.getId(), student))
+                .isInstanceOf(TeamMemberException.class)
+                .hasMessage(TEAM_MEMBER_NOT_FOUND_IN_TEAM.errorMessage());
     }
 
     @Test
@@ -306,6 +401,22 @@ public class ContestSubmissionFeedbackQueryServiceTest extends IntegrationTest {
                 contest.getId(), team.getId(), otherContestItem.getId(), feedback.getId(), 1L, admin))
                 .isInstanceOf(ContestSubmissionItemException.class)
                 .hasMessage(INVALID_SUBMISSION_ITEM_FOR_CONTEST.errorMessage());
+    }
+
+    private void joinTeam(final Member student, final Team studentTeam) {
+        teamMemberRepository.save(TeamMember.builder()
+                .memberId(student.getId())
+                .team(studentTeam)
+                .roles(Set.of(TeamMemberRoleType.ROLE_팀원))
+                .build());
+    }
+
+    private FileFeedback saveFeedbackFile(final ContestSubmissionFeedback feedback) {
+        return fileFeedbackRepository.save(FileFeedback.builder()
+                .file(File.create("피드백.pdf", "files/2026-06-21/feedback.pdf", "application/pdf", 524288L))
+                .feedbackId(feedback.getId())
+                .fileOrder(0)
+                .build());
     }
 
     private ContestSubmissionFeedback createFeedback(final Member writer) {
