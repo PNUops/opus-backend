@@ -37,6 +37,7 @@ import com.opus.opus.modules.file.domain.dao.FileDocumentRepository;
 import com.opus.opus.modules.file.exception.FileException;
 import com.opus.opus.modules.team.domain.Team;
 import com.opus.opus.modules.team.domain.dao.TeamRepository;
+import com.opus.opus.team.TeamFixture;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -172,6 +173,25 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("[성공] 분과가 없는 팀도 다운로드 대상 목록에 포함한다.")
+    void 분과가_없는_팀도_다운로드_대상_목록에_포함한다() {
+        final Team teamWithoutTrack = teamRepository.save(buildTeam(null, "분과없는팀"));
+        saveFile(saveSubmission(teamWithoutTrack.getId()).getId(), "발표자료.pdf", 500L, 0);
+
+        final DownloadTargetsResponse response = contestSubmissionFileQueryService.getDownloadTargets(
+                contest.getId(), null, null);
+
+        assertThat(response.targets())
+                .extracting(DownloadTargetResponse::trackId, DownloadTargetResponse::trackName,
+                        DownloadTargetResponse::submittedTeamCount, DownloadTargetResponse::estimatedSize)
+                .containsExactlyInAnyOrder(
+                        tuple(trackAi.getId(), trackAi.getTrackName(), 2, 600L),
+                        tuple(trackWeb.getId(), trackWeb.getTrackName(), 1, 400L),
+                        tuple(null, null, 1, 500L)
+                );
+    }
+
+    @Test
     @DisplayName("[성공] 분과로 필터링하면 해당 분과 조합만 반환한다.")
     void 분과로_필터링한다() {
         final DownloadTargetsResponse response = contestSubmissionFileQueryService.getDownloadTargets(
@@ -201,7 +221,9 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     @Test
     @DisplayName("[성공] 선택한 대상의 제출 파일을 팀별 폴더 구조로 zip에 담는다.")
     void 선택한_대상의_제출_파일을_zip에_담는다() throws Exception {
-        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(new DownloadTargetRequest(item.getId(), null)));
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(item.getId(), trackWeb.getId())));
 
         final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -227,6 +249,46 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
     }
 
     @Test
+    @DisplayName("[성공] 분과를 null로 지정하면 분과가 없는 팀의 파일만 zip에 담는다.")
+    void 분과를_null로_지정하면_분과가_없는_팀의_파일만_zip에_담는다() throws Exception {
+        final Team teamWithoutTrack = teamRepository.save(buildTeam(null, "분과없는팀"));
+        saveFile(saveSubmission(teamWithoutTrack.getId()).getId(), "발표자료.pdf", 500L, 0);
+
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(
+                List.of(new DownloadTargetRequest(item.getId(), null)));
+
+        final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        download.body().writeTo(out);
+
+        assertThat(readEntryNames(out.toByteArray())).containsExactly("분과없는팀/발표자료.pdf");
+    }
+
+    @Test
+    @DisplayName("[성공] 분과가 없는 대회의 제출 파일도 zip에 담는다.")
+    void 분과가_없는_대회의_제출_파일도_zip에_담는다() throws Exception {
+        final Contest contestWithoutTrack = contestRepository.save(ContestFixture.createContest());
+        final ContestSubmissionItem itemWithoutTrack = submissionItemRepository.save(
+                ContestSubmissionFixture.createSubmissionItem(contestWithoutTrack));
+        final Team team = teamRepository.save(
+                TeamFixture.createTeamWithContestIdAndTrackId(contestWithoutTrack.getId(), null));
+        final ContestSubmission submission = saveSubmission(team.getId(), itemWithoutTrack);
+        saveFile(submission.getId(), "발표자료.pdf", 100L, 0);
+        saveFile(submission.getId(), "보고서.pdf", 200L, 1);
+
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(
+                List.of(new DownloadTargetRequest(itemWithoutTrack.getId(), null)));
+
+        final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(
+                contestWithoutTrack.getId(), request);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        download.body().writeTo(out);
+
+        assertThat(readEntryNames(out.toByteArray()))
+                .containsExactlyInAnyOrder("팀 옵스/발표자료.pdf", "팀 옵스/보고서.pdf");
+    }
+
+    @Test
     @DisplayName("[성공] 같은 팀이 서로 다른 제출 항목에 동일 파일명을 내면 엔트리명을 디듀프한다.")
     void 동일_파일명이면_엔트리명을_디듀프한다() throws Exception {
         // 제출 항목별로 폴더를 나누지 않으므로(팀명/파일명) 같은 팀의 항목 간 파일명이 충돌할 수 있다.
@@ -237,8 +299,8 @@ public class ContestSubmissionFileQueryServiceTest extends IntegrationTest {
         saveFile(saveSubmission(team.getId(), otherItem).getId(), "자료.pdf", 200L, 0);
 
         final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
-                new DownloadTargetRequest(item.getId(), null),
-                new DownloadTargetRequest(otherItem.getId(), null)));
+                new DownloadTargetRequest(item.getId(), trackAi.getId()),
+                new DownloadTargetRequest(otherItem.getId(), trackAi.getId())));
 
         final SubmissionDownload download = contestSubmissionFileQueryService.generateDownload(contest.getId(), request);
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
