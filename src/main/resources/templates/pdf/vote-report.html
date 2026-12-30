@@ -201,51 +201,38 @@
 </table>
 
 <div class="page-break">
-    <table>
+    <table class="section">
         <tr>
             <td class="half left">
                 <h2>역할별 투표자</h2>
                 <table class="list">
                     <tr th:each="voterRole : ${report.voterRoles()}">
-                        <td th:text="${voterRole.role() == null ? '알 수 없음(탈퇴 회원)' : #strings.replace(voterRole.role(), 'ROLE_', '')}">역할</td>
+                        <td th:text="${voterRole.role() == null ? '탈퇴한 회원' : #strings.replace(voterRole.role(), 'ROLE_', '')}">역할</td>
                         <td class="num" th:text="${voterRole.voterCount()} + '명 (' + ${voterRole.ratio()} + '%)'">0명</td>
                     </tr>
                 </table>
                 <div class="empty" th:if="${report.voterRoles().isEmpty()}">투표자 없음</div>
             </td>
             <td class="half right">
-                <h2>입학연도별 투표자</h2>
+                <h2>분과별 득표</h2>
                 <table class="list">
-                    <tr th:each="admissionYear : ${report.admissionYears()}">
-                        <td th:text="${admissionYear.admissionYear() == null ? '학번 없음(교직원·탈퇴 등)' : admissionYear.admissionYear() + '학번'}">학번</td>
-                        <td class="num" th:text="${admissionYear.voterCount()} + '명 (' + ${admissionYear.ratio()} + '%)'">0명</td>
+                    <tr>
+                        <th>분과</th>
+                        <th class="num">팀 수</th>
+                        <th class="num">득표</th>
+                        <th class="num">팀당 평균</th>
+                    </tr>
+                    <tr th:each="trackVote : ${report.trackVotes()}">
+                        <td th:text="${trackVote.trackName() == null ? '분과 없음' : trackVote.trackName()}">분과</td>
+                        <td class="num" th:text="${trackVote.teamCount()} + '팀'">0팀</td>
+                        <td class="num" th:text="${trackVote.voteCount()} + '표'">0표</td>
+                        <td class="num" th:text="${trackVote.averageVotesPerTeam()} + '표'">0표</td>
                     </tr>
                 </table>
-                <div class="empty" th:if="${report.admissionYears().isEmpty()}">투표자 없음</div>
+                <div class="empty" th:if="${report.trackVotes().isEmpty()}">팀 없음</div>
             </td>
         </tr>
     </table>
-</div>
-
-<div class="page-break">
-    <div class="section">
-        <h2>분과별 득표</h2>
-        <table class="list">
-            <tr>
-                <th>분과</th>
-                <th class="num">팀 수</th>
-                <th class="num">득표</th>
-                <th class="num">팀당 평균</th>
-            </tr>
-            <tr th:each="trackVote : ${report.trackVotes()}">
-                <td th:text="${trackVote.trackName() == null ? '분과 없음' : trackVote.trackName()}">분과</td>
-                <td class="num" th:text="${trackVote.teamCount()} + '팀'">0팀</td>
-                <td class="num" th:text="${trackVote.voteCount()} + '표'">0표</td>
-                <td class="num" th:text="${trackVote.averageVotesPerTeam()} + '표'">0표</td>
-            </tr>
-        </table>
-        <div class="empty" th:if="${report.trackVotes().isEmpty()}">팀 없음</div>
-    </div>
     <div class="section">
         <h2>분과별 1~3위</h2>
         <div class="track-ranking" th:each="trackRanking, stat : ${report.trackTopRankings()}"
