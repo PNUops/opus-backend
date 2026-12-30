@@ -17,10 +17,15 @@ import com.opus.opus.modules.file.application.FileDocumentQueryService;
 import com.opus.opus.modules.file.application.convenience.FileDocumentConvenience;
 import com.opus.opus.modules.file.application.dto.DocumentFileDownload;
 import com.opus.opus.modules.file.domain.dao.SubmissionFileInfo;
+import com.opus.opus.modules.file.exception.FileException;
+import com.opus.opus.modules.file.exception.FileExceptionType;
 import com.opus.opus.modules.team.application.convenience.TeamConvenience;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +43,8 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ContestSubmissionFileQueryService {
+
+    private static final String MISSING_FILE_LIST_NAME = "누락된 파일 목록.txt";
 
     private final ContestConvenience contestConvenience;
     private final ContestSubmissionConvenience contestSubmissionConvenience;
@@ -59,6 +66,7 @@ public class ContestSubmissionFileQueryService {
 
         final List<SubmissionFileInfo> files = fileDocumentQueryService.findFilesBySubmissionIds(List.of(submissionId));
         final String teamName = teamConvenience.getValidateExistTeam(submission.getTeamId()).getTeamName();
+        validateNoMissingFile(files);
 
         return new SubmissionDownload(generateZipFileName(teamName),
                 buildZipFileBody(files, file -> sanitizeEntryName(file.fileName())));
@@ -92,10 +100,23 @@ public class ContestSubmissionFileQueryService {
         if (files.isEmpty()) {
             throw new ContestException(ContestExceptionType.NO_SUBMISSIONS_TO_DOWNLOAD);
         }
+        validateNotAllFilesMissing(files);
 
         return new SubmissionDownload(generateZipFileName(contest.getContestName()),
                 buildZipFileBody(files, file -> sanitizeEntryName(teamNameBySubmissionId.get(file.submissionId()))
                         + "/" + sanitizeEntryName(file.fileName())));
+    }
+
+    private void validateNoMissingFile(final List<SubmissionFileInfo> files) {
+        if (!fileDocumentQueryService.findMissingFileIds(files).isEmpty()) {
+            throw new FileException(FileExceptionType.NOT_EXISTS_PHYSICAL_FILE);
+        }
+    }
+
+    private void validateNotAllFilesMissing(final List<SubmissionFileInfo> files) {
+        if (fileDocumentQueryService.findMissingFileIds(files).size() == files.size()) {
+            throw new FileException(FileExceptionType.NOT_EXISTS_PHYSICAL_FILE);
+        }
     }
 
     private DownloadTargetResponse toDownloadTargetResponse(final DownloadTargetResult result) {
@@ -118,17 +139,31 @@ public class ContestSubmissionFileQueryService {
                                                    final Function<SubmissionFileInfo, String> entryNameResolver) {
         return outputStream -> {
             final Set<String> usedEntryNames = new HashSet<>();
+            final List<String> missingEntryNames = new ArrayList<>();
             try (ZipOutputStream zipOutputStream = new ZipOutputStream(outputStream)) {
                 for (final SubmissionFileInfo file : files) {
                     final String entryName = deduplicateEntryName(usedEntryNames, entryNameResolver.apply(file));
-                    zipOutputStream.putNextEntry(new ZipEntry(entryName));
                     try (InputStream inputStream = fileDocumentQueryService.openStream(file.fileDocumentId())) {
+                        zipOutputStream.putNextEntry(new ZipEntry(entryName));
                         inputStream.transferTo(zipOutputStream);
+                        zipOutputStream.closeEntry();
+                    } catch (final FileException e) {
+                        missingEntryNames.add(entryName);
                     }
-                    zipOutputStream.closeEntry();
+                }
+                if (!missingEntryNames.isEmpty()) {
+                    writeMissingFileList(zipOutputStream, missingEntryNames);
                 }
             }
         };
+    }
+
+    private void writeMissingFileList(final ZipOutputStream zipOutputStream,
+                                      final List<String> missingEntryNames) throws IOException {
+        final String content = "서버에 없는 파일입니다.\n\n" + String.join("\n", missingEntryNames);
+        zipOutputStream.putNextEntry(new ZipEntry(MISSING_FILE_LIST_NAME));
+        zipOutputStream.write(content.getBytes(StandardCharsets.UTF_8));
+        zipOutputStream.closeEntry();
     }
 
     // zip slip 방지: 업로드 원본 파일명/팀명이 "../", 절대경로("/..."), "C:\..." 같은 경로 요소를 담고 있으면

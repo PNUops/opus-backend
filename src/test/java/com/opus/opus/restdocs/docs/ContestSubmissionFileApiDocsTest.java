@@ -235,6 +235,44 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
     }
 
     @Test
+    @DisplayName("[실패] 선택한 대상의 파일이 모두 서버에 없으면 404 에러를 반환한다.")
+    void 선택한_대상의_파일이_모두_서버에_없으면_에러를_반환한다() throws Exception {
+        willThrow(new FileException(NOT_EXISTS_PHYSICAL_FILE))
+                .given(contestSubmissionFileQueryService).generateDownload(any(), any());
+
+        final SubmissionDownloadRequest request = new SubmissionDownloadRequest(List.of(
+                new DownloadTargetRequest(3L, 2L)));
+
+        mockMvc.perform(post("/contests/{contestId}/submissions/downloads", 1)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andDo(document("download-submissions-fail-physical-file-not-found",
+                        pathParameters(parameterWithName("contestId").description("대회 ID")),
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)"))
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 제출물의 파일이 하나라도 서버에 없으면 404 에러를 반환한다.")
+    void 제출물의_파일이_하나라도_서버에_없으면_에러를_반환한다() throws Exception {
+        willThrow(new FileException(NOT_EXISTS_PHYSICAL_FILE))
+                .given(contestSubmissionFileQueryService).generateSubmissionDownload(any(), any());
+
+        mockMvc.perform(get("/contests/{contestId}/submissions/{submissionId}/files", 1, 12)
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
+                .andExpect(status().isNotFound())
+                .andDo(document("download-submission-files-fail-physical-file-not-found",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("submissionId").description("제출 ID")
+                        ),
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)"))
+                ));
+    }
+
+    @Test
     @DisplayName("[실패] 존재하지 않는 대회의 다운로드 대상 목록 조회 시 404 에러를 반환한다.")
     void 존재하지_않는_대회의_다운로드_대상_목록_조회_시_에러를_반환한다() throws Exception {
         willThrow(new ContestException(NOT_FOUND_CONTEST))

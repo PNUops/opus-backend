@@ -10,6 +10,8 @@ import com.opus.opus.modules.file.exception.FileException;
 import com.opus.opus.modules.file.exception.FileExceptionType;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -43,6 +45,15 @@ public class FileDocumentQueryService {
     // 여러 제출물에 속한 파일 정보를 한 번에 조회한다. (zip 구성 시 제출물별 파일 목록 확보용)
     public List<SubmissionFileInfo> findFilesBySubmissionIds(final List<Long> submissionIds) {
         return fileDocumentRepository.findFilesBySubmissionIds(submissionIds);
+    }
+
+    public Set<Long> findMissingFileIds(final List<SubmissionFileInfo> files) {
+        final List<Long> fileDocumentIds = files.stream().map(SubmissionFileInfo::fileDocumentId).toList();
+
+        return fileDocumentRepository.findAllWithFileByIdIn(fileDocumentIds).stream()
+                .filter(fileDocument -> !fileStorage.exists(fileDocument.getFilePath()))
+                .map(FileDocument::getId)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     // zip 파일 스트리밍용. 메모리에 적재하지 않고 파일을 스트림으로 열어 그대로 흘려보낸다.
