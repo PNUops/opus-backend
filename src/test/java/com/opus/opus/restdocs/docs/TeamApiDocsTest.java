@@ -45,6 +45,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -683,9 +684,10 @@ public class TeamApiDocsTest extends RestDocsTest {
         // Given
         final Long teamId = 1L;
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                1L, 10L, "AI 기반 추천 시스템", "Team A", "이도훈",
-                "https://github.com/teamA/project", "https://youtube.com/watch?v=demo1",
-                "https://teamA-demo.app", "프로젝트 설명 수정"
+                1L, JsonNullable.of(10L), JsonNullable.of("AI 기반 추천 시스템"), JsonNullable.of("Team A"),
+                JsonNullable.of("이도훈"), JsonNullable.of("https://github.com/teamA/project"),
+                JsonNullable.of("https://youtube.com/watch?v=demo1"), JsonNullable.of("https://teamA-demo.app"),
+                JsonNullable.of("프로젝트 설명 수정")
         );
 
         doNothing().when(teamCommandService).updateTeam(any(), any(), any());
@@ -707,26 +709,27 @@ public class TeamApiDocsTest extends RestDocsTest {
                         requestFields(
                                 numberFieldWithPath("contestId", "대회 ID (관리자만 변경 가능, 멤버는 변경 불가)").optional(),
                                 numberFieldWithPath("trackId", "분과 ID (관리자만 변경 가능, 멤버는 변경 불가)").optional(),
-                                stringFieldWithPath("projectName", "프로젝트명"),
-                                stringFieldWithPath("teamName", "팀명"),
-                                stringFieldWithPath("professorName", "지도 교수 이름"),
-                                stringFieldWithPath("githubPath", "GitHub 링크"),
-                                stringFieldWithPath("youTubePath", "YouTube 링크"),
-                                stringFieldWithPath("productionPath", "배포 링크"),
-                                stringFieldWithPath("overview", "프로젝트 설명")
+                                stringFieldWithPath("projectName", "프로젝트명").optional(),
+                                stringFieldWithPath("teamName", "팀명").optional(),
+                                stringFieldWithPath("professorName", "지도 교수 이름").optional(),
+                                stringFieldWithPath("githubPath", "GitHub 링크").optional(),
+                                stringFieldWithPath("youTubePath", "YouTube 링크").optional(),
+                                stringFieldWithPath("productionPath", "배포 링크").optional(),
+                                stringFieldWithPath("overview", "프로젝트 설명").optional()
                         )
                 ));
     }
 
     @Test
-    @DisplayName("[실패] 팀장/팀원 권한으로 필수 필드 누락 시 실패한다.")
-    void 팀_정보_수정_실패_필수필드누락() throws Exception {
+    @DisplayName("[실패] 팀장/팀원 권한으로 필수 필드를 빈 값으로 저장 시 실패한다.")
+    void 팀_정보_수정_실패_필수필드빈값() throws Exception {
         // Given
         final Long teamId = 1L;
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                null, null, null, "Team A", "이도훈",
-                "https://github.com/teamA/project", "https://youtube.com/watch?v=demo1",
-                "https://teamA-demo.app", "프로젝트 설명 수정"
+                null, JsonNullable.undefined(), JsonNullable.of(null), JsonNullable.of("Team A"),
+                JsonNullable.of("이도훈"), JsonNullable.of("https://github.com/teamA/project"),
+                JsonNullable.of("https://youtube.com/watch?v=demo1"), JsonNullable.of("https://teamA-demo.app"),
+                JsonNullable.of("프로젝트 설명 수정")
         );
 
         doThrow(new TeamException(TeamExceptionType.REQUIRED_FIELD_MISSING))
@@ -751,7 +754,9 @@ public class TeamApiDocsTest extends RestDocsTest {
         // Given
         final Long teamId = 1L;
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                2L, null, null, null, null, null, null, null, null
+                2L, JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(),
+                JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(),
+                JsonNullable.undefined()
         );
 
         doThrow(new TeamException(TeamExceptionType.FORBIDDEN_CONTEST_OR_TRACK_UPDATE))
@@ -908,7 +913,8 @@ public class TeamApiDocsTest extends RestDocsTest {
         // Given
         final Long teamId = 1L;
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                null, null, "프로젝트", "팀명", "교수명", null, null, null, null
+                null, JsonNullable.undefined(), JsonNullable.of("프로젝트"), JsonNullable.of("팀명"), JsonNullable.of("교수명"),
+                JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined()
         );
 
         // 서비스에서 팀원이 아님을 감지하고 예외를 던지는 상황 시뮬레이션
