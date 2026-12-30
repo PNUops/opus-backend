@@ -24,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -111,7 +112,7 @@ public class ContestSubmissionFileQueryService {
     private boolean matchesTarget(final DownloadSubmissionRow submission, final List<DownloadTargetRequest> targets) {
         return targets.stream().anyMatch(target ->
                 target.submissionItemId().equals(submission.submissionItemId())
-                        && (target.trackId() == null || target.trackId().equals(submission.trackId())));
+                        && Objects.equals(target.trackId(), submission.trackId()));
     }
 
     private StreamingResponseBody buildZipFileBody(final List<SubmissionFileInfo> files,
