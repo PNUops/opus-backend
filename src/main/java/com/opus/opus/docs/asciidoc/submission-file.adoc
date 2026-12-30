@@ -135,6 +135,8 @@ include::{snippets}/download-submission-files-fail-submission-not-found/http-res
 
 제출물 상세에서 파일을 하나씩 내려받습니다.
 
+제출한 팀의 팀원, 해당 팀에 지정된 지도교수·외부멘토, 관리자만 받을 수 있습니다. 제출 항목의 공개 범위(`visibility`)가 `MEMBER`, ``PUBLIC``이어도 같고, ``TEAM``이면 지도교수·외부멘토도 받을 수 없습니다. (link:./contest-submission-item.html[공개 범위 기준] 참고)
+
 .Path Parameters
 include::{snippets}/download-submission-file/path-parameters.adoc[]
 
@@ -185,5 +187,17 @@ include::{snippets}/download-submission-file-fail-submission-not-found/http-resp
 include::{snippets}/download-submission-file-fail-physical-file-not-found/http-request.adoc[]
 
 include::{snippets}/download-submission-file-fail-physical-file-not-found/http-response.adoc[]
+
+====
+
+.❌ Case 4: 다운로드 권한 없음
+
+[%collapsible]
+
+====
+
+include::{snippets}/download-submission-file-fail-forbidden/http-request.adoc[]
+
+include::{snippets}/download-submission-file-fail-forbidden/http-response.adoc[]
 
 ====

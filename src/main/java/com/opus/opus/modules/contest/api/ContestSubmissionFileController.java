@@ -1,11 +1,13 @@
 package com.opus.opus.modules.contest.api;
 
+import com.opus.opus.global.security.annotation.LoginMember;
 import com.opus.opus.modules.contest.application.ContestSubmissionFileQueryService;
 import com.opus.opus.modules.contest.application.dto.request.SubmissionDownloadRequest;
 import com.opus.opus.modules.contest.application.dto.response.DownloadTargetsResponse;
 import com.opus.opus.modules.contest.application.dto.response.SubmissionDownload;
 import com.opus.opus.global.util.FileDownloadUtil;
 import com.opus.opus.modules.file.application.dto.DocumentFileDownload;
+import com.opus.opus.modules.member.domain.Member;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -25,11 +27,11 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/contests/{contestId}/submissions")
-@Secured("ROLE_관리자")
 public class ContestSubmissionFileController {
 
     private final ContestSubmissionFileQueryService contestSubmissionFileQueryService;
 
+    @Secured("ROLE_관리자")
     @GetMapping("/downloads")
     public ResponseEntity<DownloadTargetsResponse> getDownloadTargets(
             @PathVariable final Long contestId,
@@ -39,6 +41,7 @@ public class ContestSubmissionFileController {
         return ResponseEntity.ok(contestSubmissionFileQueryService.getDownloadTargets(contestId, submissionItemId, trackId));
     }
 
+    @Secured("ROLE_관리자")
     @PostMapping("/downloads")
     public ResponseEntity<StreamingResponseBody> downloadSubmissions(
             @PathVariable final Long contestId,
@@ -51,6 +54,7 @@ public class ContestSubmissionFileController {
                 .body(submissionDownload.body());
     }
 
+    @Secured("ROLE_관리자")
     @GetMapping("/{submissionId}/files")
     public ResponseEntity<StreamingResponseBody> downloadSubmissionFiles(
             @PathVariable final Long contestId,
@@ -63,13 +67,15 @@ public class ContestSubmissionFileController {
                 .body(download.body());
     }
 
+    @Secured({"ROLE_관리자", "ROLE_학생", "ROLE_교수", "ROLE_외부멘토"})
     @GetMapping("/{submissionId}/files/{fileId}")
     public ResponseEntity<Resource> downloadSubmissionFile(
             @PathVariable final Long contestId,
             @PathVariable final Long submissionId,
-            @PathVariable final Long fileId
+            @PathVariable final Long fileId,
+            @LoginMember final Member member
     ) {
-        final DocumentFileDownload download = contestSubmissionFileQueryService.downloadSubmissionFile(contestId, submissionId, fileId);
+        final DocumentFileDownload download = contestSubmissionFileQueryService.downloadSubmissionFile(contestId, submissionId, fileId, member);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(download.mimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, FileDownloadUtil.attachmentHeader(download.fileName()))

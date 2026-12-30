@@ -1,5 +1,6 @@
 package com.opus.opus.restdocs.docs;
 
+import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_ALLOWED_TO_DOWNLOAD_SUBMISSION_FILE;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_FOUND_CONTEST;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_FOUND_SUBMISSION;
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.NO_SUBMISSIONS_TO_DOWNLOAD;
@@ -45,11 +46,15 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
 
     private static final String ADMIN_TOKEN = "Bearer admin.access.token";
+    private static final String STUDENT_TOKEN = "Bearer student.access.token";
 
     @BeforeEach
     void setUp() {
         final Member admin = MemberFixture.createMember();
         setField(admin, "id", 1L);
+
+        when(memberArgumentResolver.supportsParameter(any())).thenReturn(true);
+        when(memberArgumentResolver.resolveArgument(any(), any(), any(), any())).thenReturn(admin);
     }
 
     @Test
@@ -157,7 +162,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
     @Test
     @DisplayName("[성공] 제출 파일을 개별 다운로드한다.")
     void 제출_파일을_개별_다운로드한다() throws Exception {
-        when(contestSubmissionFileQueryService.downloadSubmissionFile(any(), any(), any()))
+        when(contestSubmissionFileQueryService.downloadSubmissionFile(any(), any(), any(), any()))
                 .thenReturn(new DocumentFileDownload(new ByteArrayResource("pdf-binary".getBytes()),
                         "발표자료.pdf", "application/pdf", 1048576L));
 
@@ -170,7 +175,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                                 parameterWithName("submissionId").description("제출 ID"),
                                 parameterWithName("fileId").description("파일 ID")
                         ),
-                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)")),
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)")),
                         responseHeaders(
                                 headerWithName(HttpHeaders.CONTENT_TYPE).description("파일 MIME 타입"),
                                 headerWithName(HttpHeaders.CONTENT_DISPOSITION).description("attachment; filename=\"발표자료.pdf\""),
@@ -183,7 +188,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
     @DisplayName("[실패] 존재하지 않는 파일 개별 다운로드 시 404 에러를 반환한다.")
     void 존재하지_않는_파일_개별_다운로드_시_에러를_반환한다() throws Exception {
         willThrow(new FileException(NOT_FOUND))
-                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any());
+                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any(), any());
 
         mockMvc.perform(get("/contests/{contestId}/submissions/{submissionId}/files/{fileId}", 1, 12, 999)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
@@ -194,7 +199,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                                 parameterWithName("submissionId").description("제출 ID"),
                                 parameterWithName("fileId").description("존재하지 않는 파일 ID")
                         ),
-                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)"))
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)"))
                 ));
     }
 
@@ -253,7 +258,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
     @DisplayName("[실패] 존재하지 않는 제출물의 파일 개별 다운로드 시 404 에러를 반환한다.")
     void 존재하지_않는_제출물의_파일_개별_다운로드_시_에러를_반환한다() throws Exception {
         willThrow(new ContestException(NOT_FOUND_SUBMISSION))
-                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any());
+                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any(), any());
 
         mockMvc.perform(get("/contests/{contestId}/submissions/{submissionId}/files/{fileId}", 1, 999, 101)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
@@ -264,7 +269,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                                 parameterWithName("submissionId").description("존재하지 않는 제출 ID"),
                                 parameterWithName("fileId").description("파일 ID")
                         ),
-                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)"))
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)"))
                 ));
     }
 
@@ -272,7 +277,7 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
     @DisplayName("[실패] 물리적 파일이 존재하지 않으면 404 에러를 반환한다.")
     void 물리적_파일이_존재하지_않으면_에러를_반환한다() throws Exception {
         willThrow(new FileException(NOT_EXISTS_PHYSICAL_FILE))
-                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any());
+                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any(), any());
 
         mockMvc.perform(get("/contests/{contestId}/submissions/{submissionId}/files/{fileId}", 1, 12, 101)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
@@ -283,7 +288,26 @@ public class ContestSubmissionFileApiDocsTest extends RestDocsTest {
                                 parameterWithName("submissionId").description("제출 ID"),
                                 parameterWithName("fileId").description("파일 ID")
                         ),
-                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자)"))
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)"))
+                ));
+    }
+
+    @Test
+    @DisplayName("[실패] 다운로드 권한이 없는 회원이 제출 파일을 개별 다운로드하면 403 에러를 반환한다.")
+    void 다운로드_권한이_없는_회원이_제출_파일을_개별_다운로드하면_403_에러를_반환한다() throws Exception {
+        willThrow(new ContestException(NOT_ALLOWED_TO_DOWNLOAD_SUBMISSION_FILE))
+                .given(contestSubmissionFileQueryService).downloadSubmissionFile(any(), any(), any(), any());
+
+        mockMvc.perform(get("/contests/{contestId}/submissions/{submissionId}/files/{fileId}", 1, 12, 101)
+                        .header(HttpHeaders.AUTHORIZATION, STUDENT_TOKEN))
+                .andExpect(status().isForbidden())
+                .andDo(document("download-submission-file-fail-forbidden",
+                        pathParameters(
+                                parameterWithName("contestId").description("대회 ID"),
+                                parameterWithName("submissionId").description("제출 ID"),
+                                parameterWithName("fileId").description("파일 ID")
+                        ),
+                        requestHeaders(headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {accessToken} (관리자, 학생, 교수, 외부멘토)"))
                 ));
     }
 }

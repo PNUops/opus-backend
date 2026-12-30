@@ -7,6 +7,7 @@ import com.opus.opus.modules.file.application.FileDocumentCommandService;
 import com.opus.opus.modules.file.application.FileFeedbackCommandService;
 import com.opus.opus.modules.file.application.FileImageCommandService;
 import com.opus.opus.modules.file.application.FileQueryService;
+import com.opus.opus.modules.file.application.storage.FileStorage;
 import com.opus.opus.global.util.GoogleTokenManager;
 import com.opus.opus.global.util.MailUtil;
 import java.util.concurrent.Executor;
@@ -57,6 +58,9 @@ public abstract class IntegrationTest extends ApiTestHelper {
 
     @MockitoBean
     protected FileQueryService fileQueryService;
+
+    @MockitoBean
+    protected FileStorage fileStorage;
 
     @MockitoBean
     protected CacheRedisUtil cacheRedisUtil;
