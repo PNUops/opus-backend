@@ -182,7 +182,7 @@ public class ContestSubmissionQueryService {
     private void validateSubmissionViewable(final SubmissionVisibility visibility, final Long contestId,
                                             final Long teamId, final Member member) {
         final boolean viewable = switch (visibility) {
-            case PUBLIC, MEMBER -> true;
+            case MEMBER -> true;
             case STAFF -> member.isAdmin()
                     || teamMemberConvenience.isTeamMember(teamId, member.getId())
                     || contestMemberConvenience.isAssignedTeam(contestId, member.getId(), teamId);

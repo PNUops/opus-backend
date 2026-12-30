@@ -105,8 +105,8 @@ public class ContestMemberQueryServiceTest extends IntegrationTest {
                 createContestMember(contest, professor.getId(), List.of(developTeam.getId(), planningTeam.getId())));
         contestMemberRepository.save(createContestMember(contest, mentor.getId(), List.of(developTeam.getId())));
 
-        final ContestSubmissionItem midItem = saveItem("중간발표 자료", SubmissionVisibility.PUBLIC);
-        final ContestSubmissionItem finalItem = saveItem("최종발표 자료", SubmissionVisibility.PUBLIC);
+        final ContestSubmissionItem midItem = saveItem("중간발표 자료", SubmissionVisibility.MEMBER);
+        final ContestSubmissionItem finalItem = saveItem("최종발표 자료", SubmissionVisibility.MEMBER);
         final ContestSubmissionItem staffItem = saveItem("심사용 자료", SubmissionVisibility.STAFF);
         final ContestSubmissionItem memberItem = saveItem("회원 공개 자료", SubmissionVisibility.MEMBER);
         final ContestSubmissionItem teamItem = saveItem("팀 내부 자료", SubmissionVisibility.TEAM);
@@ -341,8 +341,8 @@ public class ContestMemberQueryServiceTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[성공] 관계자 조회 목록은 PUBLIC·MEMBER·STAFF 제출물을 포함하고 TEAM 제출물은 제외한다.")
-    void 관계자_조회_목록은_TEAM_제출물을_제외한다() {
+    @DisplayName("[성공] 관계자 조회 목록은 MEMBER·STAFF 제출물을 포함하고 TEAM 제출물은 제외한다.")
+    void 관계자_조회_목록은_MEMBER_STAFF_제출물을_포함하고_TEAM_제출물은_제외한다() {
         final TeamSubmissionsResponse response =
                 contestMemberQueryService.getTeamSubmissions(contest.getId(), developTeam.getId(), professor);
 
@@ -355,7 +355,7 @@ public class ContestMemberQueryServiceTest extends IntegrationTest {
     @Test
     @DisplayName("[성공] 제출물을 삭제하고 다시 제출해도 같은 제출 항목에 남긴 피드백이 있으면 작성 완료로 조회한다.")
     void 제출물을_삭제하고_다시_제출해도_같은_제출_항목에_남긴_피드백이_있으면_작성_완료로_조회한다() {
-        final ContestSubmissionItem demoItem = saveItem("시연 영상", SubmissionVisibility.PUBLIC);
+        final ContestSubmissionItem demoItem = saveItem("시연 영상", SubmissionVisibility.MEMBER);
         final ContestSubmission deletedSubmission =
                 contestSubmissionRepository.save(createSubmission(developTeam.getId(), demoItem));
         contestSubmissionFeedbackRepository.save(createFeedback(demoItem, developTeam.getId(), mentor.getId()));
@@ -376,7 +376,7 @@ public class ContestMemberQueryServiceTest extends IntegrationTest {
     @Test
     @DisplayName("[성공] 제출물을 삭제하고 다시 제출해도 같은 제출 항목에 남긴 피드백은 담당 팀의 미작성 피드백 수에서 빠진다.")
     void 제출물을_삭제하고_다시_제출해도_같은_제출_항목에_남긴_피드백은_담당_팀의_미작성_피드백_수에서_빠진다() {
-        final ContestSubmissionItem demoItem = saveItem("시연 영상", SubmissionVisibility.PUBLIC);
+        final ContestSubmissionItem demoItem = saveItem("시연 영상", SubmissionVisibility.MEMBER);
         final ContestSubmission deletedSubmission =
                 contestSubmissionRepository.save(createSubmission(developTeam.getId(), demoItem));
         contestSubmissionFeedbackRepository.save(createFeedback(demoItem, developTeam.getId(), mentor.getId()));

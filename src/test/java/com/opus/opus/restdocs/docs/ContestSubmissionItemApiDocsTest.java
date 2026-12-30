@@ -2,7 +2,7 @@ package com.opus.opus.restdocs.docs;
 
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.PDF;
 import static com.opus.opus.modules.contest.domain.SubmissionFileFormat.ZIP;
-import static com.opus.opus.modules.contest.domain.SubmissionVisibility.PUBLIC;
+import static com.opus.opus.modules.contest.domain.SubmissionVisibility.MEMBER;
 import static com.opus.opus.modules.contest.exception.ContestSubmissionItemExceptionType.INVALID_SUBMISSION_PERIOD;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -59,7 +59,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
 
         request = new ContestSubmissionItemRequest(
                 "발표자료", 1L, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
     }
 
     @Test
@@ -152,7 +152,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
         final List<ContestSubmissionItemSummaryResponse> responses = List.of(
                 new ContestSubmissionItemSummaryResponse(1L, "발표자료", "AI 분과",
                         LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59),
-                        true, "PUBLIC", "IN_PROGRESS"),
+                        true, "MEMBER", "IN_PROGRESS"),
                 new ContestSubmissionItemSummaryResponse(2L, "포스터", null,
                         LocalDateTime.of(2026, 8, 1, 0, 0), LocalDateTime.of(2026, 8, 31, 23, 59),
                         false, "TEAM", "SCHEDULED"));
@@ -193,7 +193,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
     void 유효한_요청이면_제출_항목_설정값_조회는_성공한다() throws Exception {
         final ContestSubmissionItemResponse response = new ContestSubmissionItemResponse(
                 "발표자료", 1L, "PDF 형식의 발표자료를 제출하세요.", List.of("PDF", "ZIP"),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, "PUBLIC");
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, "MEMBER");
 
         when(contestSubmissionItemQueryService.getSubmissionItem(any(), any(), any())).thenReturn(response);
 
@@ -229,7 +229,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
     void 시작일시가_마감일시보다_이후면_에러를_반환한다() throws Exception {
         final ContestSubmissionItemRequest invalidRequest = new ContestSubmissionItemRequest(
                 "발표자료", null, "PDF 형식의 발표자료를 제출하세요.", List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 8, 1, 0, 0), LocalDateTime.of(2026, 7, 1, 0, 0), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 8, 1, 0, 0), LocalDateTime.of(2026, 7, 1, 0, 0), true, MEMBER);
 
         willThrow(new ContestSubmissionItemException(INVALID_SUBMISSION_PERIOD))
                 .given(contestSubmissionItemCommandService).createSubmissionItem(any(), any());
@@ -266,7 +266,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
     void 제출_항목_설명이_3000자를_초과하면_400_에러를_반환한다() throws Exception {
         final ContestSubmissionItemRequest invalidRequest = new ContestSubmissionItemRequest(
                 "발표자료", null, "a".repeat(3001), List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         mockMvc.perform(post("/contests/{contestId}/submission-items", 1)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
@@ -300,7 +300,7 @@ public class ContestSubmissionItemApiDocsTest extends RestDocsTest {
     void 제출_항목_수정_시_설명이_3000자를_초과하면_400_에러를_반환한다() throws Exception {
         final ContestSubmissionItemRequest invalidRequest = new ContestSubmissionItemRequest(
                 "수정된 발표자료", null, "a".repeat(3001), List.of(PDF, ZIP),
-                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, PUBLIC);
+                50, 3, LocalDateTime.of(2026, 7, 1, 0, 0), LocalDateTime.of(2026, 7, 31, 23, 59), true, MEMBER);
 
         mockMvc.perform(patch("/contests/{contestId}/submission-items/{submissionItemId}", 1, 1)
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)

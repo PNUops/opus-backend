@@ -4,6 +4,5 @@ public enum SubmissionVisibility {
 
     TEAM,
     STAFF,
-    MEMBER,
-    PUBLIC
+    MEMBER
 }

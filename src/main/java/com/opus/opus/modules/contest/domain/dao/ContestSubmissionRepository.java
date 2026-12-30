@@ -54,7 +54,6 @@ public interface ContestSubmissionRepository extends JpaRepository<ContestSubmis
             WHERE s.teamId = :teamId
               AND item.contest.id = :contestId
               AND item.visibility IN (
-                    com.opus.opus.modules.contest.domain.SubmissionVisibility.PUBLIC,
                     com.opus.opus.modules.contest.domain.SubmissionVisibility.MEMBER,
                     com.opus.opus.modules.contest.domain.SubmissionVisibility.STAFF)
             ORDER BY item.id
@@ -71,7 +70,6 @@ public interface ContestSubmissionRepository extends JpaRepository<ContestSubmis
                    ON f.submissionItem = s.submissionItem AND f.teamId = s.teamId AND f.memberId = :memberId
             WHERE item.contest.id = :contestId
               AND item.visibility IN (
-                    com.opus.opus.modules.contest.domain.SubmissionVisibility.PUBLIC,
                     com.opus.opus.modules.contest.domain.SubmissionVisibility.MEMBER,
                     com.opus.opus.modules.contest.domain.SubmissionVisibility.STAFF)
               AND s.teamId IN :teamIds

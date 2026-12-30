@@ -265,7 +265,7 @@ erDiagram
         bit allow_late_submission
         int max_file_count
         int max_file_size_mb
-        enum visibility "TEAM, STAFF, MEMBER, PUBLIC"
+        enum visibility "TEAM, STAFF, MEMBER"
     }
     contest_submission_item_file_formats {
         bigint contest_submission_item_id PK

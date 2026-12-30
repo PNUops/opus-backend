@@ -107,7 +107,7 @@ class ContestSubmissionItemQueryServiceTest extends IntegrationTest {
         assertThat(response.maxFileSizeMb()).isEqualTo(50);
         assertThat(response.maxFileCount()).isEqualTo(3);
         assertThat(response.allowLateSubmission()).isTrue();
-        assertThat(response.visibility()).isEqualTo("PUBLIC");
+        assertThat(response.visibility()).isEqualTo("MEMBER");
     }
 
     @Test
