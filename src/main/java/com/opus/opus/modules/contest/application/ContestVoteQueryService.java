@@ -7,7 +7,6 @@ import static java.util.stream.Collectors.toMap;
 import static org.springframework.data.domain.Sort.Direction.DESC;
 
 import com.opus.opus.modules.contest.application.convenience.ContestConvenience;
-import com.opus.opus.modules.contest.application.dto.response.AdmissionYearResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestRankingResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestVoteLogResponse;
 import com.opus.opus.modules.contest.application.dto.response.ContestVoteReportResponse;
@@ -39,7 +38,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.LongStream;
@@ -132,7 +130,6 @@ public class ContestVoteQueryService {
                 aggregateVoteUsages(voteCountByVoter, contest.getMaxVotesLimit()),
                 aggregateHourlyVotes(voteRecords, firstHour, lastHour),
                 aggregateVoterRoles(voters, totalVoters),
-                aggregateAdmissionYears(voters, totalVoters),
                 aggregateTrackVotes(rankingResultsByTrack),
                 aggregateTrackTopRankings(rankingResultsByTrack),
                 rankings
@@ -257,27 +254,7 @@ public class ContestVoteQueryService {
         return responses;
     }
 
-    // 학번이 없는 투표자(교수·직원 등)와 탈퇴한 투표자는 admissionYear null로 따로 센다.
-    private List<AdmissionYearResponse> aggregateAdmissionYears(final Collection<Member> voters,
-                                                                final long totalVoters) {
-        final Map<Integer, Long> voterCountByAdmissionYear = voters.stream()
-                .map(Member::extractAdmissionYear)
-                .filter(Objects::nonNull)
-                .collect(groupingBy(Function.identity(), TreeMap::new, counting()));
-
-        final List<AdmissionYearResponse> responses = new ArrayList<>(voterCountByAdmissionYear.entrySet().stream()
-                .map(entry -> new AdmissionYearResponse(entry.getKey(), entry.getValue(),
-                        calculateRatio(entry.getValue(), totalVoters)))
-                .toList());
-        final long unknownAdmissionYearVoterCount = totalVoters - sumCounts(voterCountByAdmissionYear);
-        if (unknownAdmissionYearVoterCount > 0) {
-            responses.add(new AdmissionYearResponse(null, unknownAdmissionYearVoterCount,
-                    calculateRatio(unknownAdmissionYearVoterCount, totalVoters)));
-        }
-        return responses;
-    }
-
-    private long sumCounts(final Map<?, Long> countMap) {
+    private long sumCounts(final Map<MemberRoleType, Long> countMap) {
         return countMap.values().stream()
                 .mapToLong(Long::longValue)
                 .sum();
