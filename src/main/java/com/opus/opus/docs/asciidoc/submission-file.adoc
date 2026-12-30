@@ -54,6 +54,8 @@ include::{snippets}/get-submission-download-targets-fail-contest-not-found/http-
 
 선택한 조합들에 속한 모든 팀의 제출 파일을 하나의 zip으로 묶어 내려줍니다. 팀별 폴더 구조를 유지합니다.
 
+일부 파일이 서버에 없으면 나머지 파일만 담고, 빠진 파일은 zip 최상위(루트)의 ``누락된 파일 목록.txt``에 적습니다.
+
 .Path Parameters
 include::{snippets}/download-submissions/path-parameters.adoc[]
 
@@ -98,6 +100,18 @@ include::{snippets}/download-submissions-fail-no-submissions/http-response.adoc[
 
 ====
 
+.❌ Case 3: 대상 파일이 모두 서버에 없음
+
+[%collapsible]
+
+====
+
+include::{snippets}/download-submissions-fail-physical-file-not-found/http-request.adoc[]
+
+include::{snippets}/download-submissions-fail-physical-file-not-found/http-response.adoc[]
+
+====
+
 == `GET`: 제출 파일 일괄 다운로드 (zip)
 
 특정 제출물에 딸린 모든 파일을 하나의 zip으로 묶어 내려줍니다. 파일은 zip 최상위(루트)에 담기며, zip 파일명은 `{팀명}_{날짜}.zip` 형식입니다.
@@ -128,6 +142,18 @@ include::{snippets}/download-submission-files/response-headers.adoc[]
 include::{snippets}/download-submission-files-fail-submission-not-found/http-request.adoc[]
 
 include::{snippets}/download-submission-files-fail-submission-not-found/http-response.adoc[]
+
+====
+
+.❌ Case 2: 제출물의 파일이 하나라도 서버에 없음
+
+[%collapsible]
+
+====
+
+include::{snippets}/download-submission-files-fail-physical-file-not-found/http-request.adoc[]
+
+include::{snippets}/download-submission-files-fail-physical-file-not-found/http-response.adoc[]
 
 ====
 
