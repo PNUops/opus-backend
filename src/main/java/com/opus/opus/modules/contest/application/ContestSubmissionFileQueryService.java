@@ -1,6 +1,7 @@
 package com.opus.opus.modules.contest.application;
 
 import com.opus.opus.modules.contest.application.convenience.ContestConvenience;
+import com.opus.opus.modules.contest.application.convenience.ContestMemberConvenience;
 import com.opus.opus.modules.contest.application.convenience.ContestSubmissionConvenience;
 import com.opus.opus.modules.contest.application.dto.request.SubmissionDownloadRequest;
 import com.opus.opus.modules.contest.application.dto.request.DownloadTargetRequest;
@@ -9,6 +10,7 @@ import com.opus.opus.modules.contest.application.dto.response.DownloadTargetsRes
 import com.opus.opus.modules.contest.application.dto.response.SubmissionDownload;
 import com.opus.opus.modules.contest.domain.Contest;
 import com.opus.opus.modules.contest.domain.ContestSubmission;
+import com.opus.opus.modules.contest.domain.ContestSubmissionItem;
 import com.opus.opus.modules.contest.domain.dao.DownloadSubmissionRow;
 import com.opus.opus.modules.contest.domain.dao.DownloadTargetResult;
 import com.opus.opus.modules.contest.exception.ContestException;
@@ -17,7 +19,10 @@ import com.opus.opus.modules.file.application.FileDocumentQueryService;
 import com.opus.opus.modules.file.application.convenience.FileDocumentConvenience;
 import com.opus.opus.modules.file.application.dto.DocumentFileDownload;
 import com.opus.opus.modules.file.domain.dao.SubmissionFileInfo;
+import com.opus.opus.modules.member.domain.Member;
 import com.opus.opus.modules.team.application.convenience.TeamConvenience;
+import com.opus.opus.modules.team.application.convenience.TeamMemberConvenience;
+import com.opus.opus.modules.team.domain.Team;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -40,14 +45,19 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class ContestSubmissionFileQueryService {
 
     private final ContestConvenience contestConvenience;
+    private final ContestMemberConvenience contestMemberConvenience;
     private final ContestSubmissionConvenience contestSubmissionConvenience;
     private final FileDocumentConvenience fileDocumentConvenience;
     private final FileDocumentQueryService fileDocumentQueryService;
     private final TeamConvenience teamConvenience;
+    private final TeamMemberConvenience teamMemberConvenience;
 
-    public DocumentFileDownload downloadSubmissionFile(final Long contestId, final Long submissionId, final Long fileId) {
+    public DocumentFileDownload downloadSubmissionFile(final Long contestId, final Long submissionId, final Long fileId,
+                                                       final Member member) {
         contestConvenience.validateExistContest(contestId);
-        contestSubmissionConvenience.getValidateSubmissionInContest(contestId, submissionId);
+        final ContestSubmission submission = contestSubmissionConvenience.getValidateSubmissionInContest(contestId, submissionId);
+        final Team team = teamConvenience.getValidateTeamInContest(submission.getTeamId(), contestId);
+        validateSubmissionFileDownloadable(submission.getSubmissionItem(), contestId, team.getId(), member);
         fileDocumentConvenience.validateFileBelongsToSubmission(submissionId, fileId);
 
         return fileDocumentQueryService.download(fileId);
@@ -96,6 +106,18 @@ public class ContestSubmissionFileQueryService {
         return new SubmissionDownload(generateZipFileName(contest.getContestName()),
                 buildZipFileBody(files, file -> sanitizeEntryName(teamNameBySubmissionId.get(file.submissionId()))
                         + "/" + sanitizeEntryName(file.fileName())));
+    }
+
+    // 파일은 공개 범위가 MEMBER, PUBLIC이어도 제출 팀원, 담당 교수·외부멘토, 관리자만 받을 수 있다. (#281)
+    private void validateSubmissionFileDownloadable(final ContestSubmissionItem submissionItem, final Long contestId,
+                                                    final Long teamId, final Member member) {
+        final boolean downloadable = member.isAdmin()
+                || teamMemberConvenience.isTeamMember(teamId, member.getId())
+                || (submissionItem.isStaffViewable()
+                && contestMemberConvenience.isAssignedTeam(contestId, member.getId(), teamId));
+        if (!downloadable) {
+            throw new ContestException(ContestExceptionType.NOT_ALLOWED_TO_DOWNLOAD_SUBMISSION_FILE);
+        }
     }
 
     private DownloadTargetResponse toDownloadTargetResponse(final DownloadTargetResult result) {

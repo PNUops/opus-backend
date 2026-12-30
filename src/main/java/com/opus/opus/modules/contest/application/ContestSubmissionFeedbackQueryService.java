@@ -77,12 +77,19 @@ public class ContestSubmissionFeedbackQueryService {
         contestConvenience.validateExistContest(contestId);
         teamConvenience.getValidateTeamInContest(teamId, contestId);
         contestSubmissionItemConvenience.getValidateExistSubmissionItem(contestId, submissionItemId);
-        teamMemberConvenience.validateTeamMemberUnlessAdmin(teamId, member);
 
         final ContestSubmissionFeedback feedback = contestSubmissionFeedbackConvenience
                 .getValidateFeedbackInTeamSubmissionItem(feedbackId, submissionItemId, teamId);
+        validateFeedbackFileDownloadable(feedback, teamId, member);
 
         return fileFeedbackQueryService.download(feedback.getId(), fileId);
+    }
+
+    private void validateFeedbackFileDownloadable(final ContestSubmissionFeedback feedback, final Long teamId,
+                                                  final Member member) {
+        if (!feedback.isMine(member.getId())) {
+            teamMemberConvenience.validateTeamMemberUnlessAdmin(teamId, member);
+        }
     }
 
     private Map<Long, Member> findMembersByFeedbacks(final List<ContestSubmissionFeedback> feedbacks) {

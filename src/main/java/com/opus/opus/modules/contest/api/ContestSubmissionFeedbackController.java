@@ -86,7 +86,7 @@ public class ContestSubmissionFeedbackController {
     }
 
     @GetMapping("/{feedbackId}/files/{fileId}")
-    @Secured({"ROLE_관리자", "ROLE_학생"})
+    @Secured({"ROLE_관리자", "ROLE_학생", "ROLE_교수", "ROLE_외부멘토"})
     public ResponseEntity<Resource> downloadFeedbackFile(
             @PathVariable final Long contestId,
             @PathVariable final Long teamId,

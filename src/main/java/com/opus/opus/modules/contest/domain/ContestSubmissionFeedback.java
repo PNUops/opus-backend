@@ -58,6 +58,10 @@ public class ContestSubmissionFeedback extends BaseEntity {
         this.isRead = false;
     }
 
+    public boolean isMine(final Long memberId) {
+        return this.memberId.equals(memberId);
+    }
+
     public void updateDescription(final String newDescription) {
         this.description = newDescription;
     }
