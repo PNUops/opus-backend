@@ -108,7 +108,6 @@ public class ContestSubmissionFileQueryService {
                         + "/" + sanitizeEntryName(file.fileName())));
     }
 
-    // 파일은 공개 범위가 MEMBER, PUBLIC이어도 제출 팀원, 담당 교수·외부멘토, 관리자만 받을 수 있다. (#281)
     private void validateSubmissionFileDownloadable(final ContestSubmissionItem submissionItem, final Long contestId,
                                                     final Long teamId, final Member member) {
         final boolean downloadable = member.isAdmin()
