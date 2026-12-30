@@ -5,6 +5,7 @@ import com.opus.opus.global.security.handler.CustomAuthenticationEntryPoint;
 import com.opus.opus.global.security.oauth2.GoogleOAuth2UserService;
 import com.opus.opus.global.security.oauth2.GoogleOAuth2LoginFailureHandler;
 import com.opus.opus.global.security.oauth2.GoogleOAuth2LoginSuccessHandler;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,6 +52,7 @@ public class SecurityConfig {
                 .httpBasic(HttpBasicConfigurer::disable)
                 .formLogin(FormLoginConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/sign-up/**", "/sign-in/**", "/oauth2/set-redirect").permitAll()
                         .requestMatchers(HttpMethod.GET, "/teams/**", "/contests/**", "/notices/**", "/statistics/**"
                                 , "/categories/**", "/sidebar", "/invitations/**").permitAll()
