@@ -23,6 +23,14 @@ public interface FileDocumentRepository extends JpaRepository<FileDocument, Long
 
     List<FileDocument> findAllBySubmissionIdInOrderBySubmissionIdAscFileOrderAsc(List<Long> submissionIds);
 
+    @Query("""
+            SELECT fd
+            FROM FileDocument fd
+            JOIN FETCH fd.file
+            WHERE fd.id IN :ids
+            """)
+    List<FileDocument> findAllWithFileByIdIn(@Param("ids") final List<Long> ids);
+
     boolean existsByIdAndSubmissionId(Long id, Long submissionId);
 
     long countBySubmissionId(Long submissionId);
