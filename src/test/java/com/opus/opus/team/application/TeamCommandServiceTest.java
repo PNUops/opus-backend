@@ -4,6 +4,7 @@ import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_A
 import static com.opus.opus.modules.contest.exception.ContestExceptionType.NOT_VOTE_PERIOD_NOW;
 import static com.opus.opus.modules.file.domain.FileImageType.POSTER;
 import static com.opus.opus.modules.file.domain.ReferenceDomainType.TEAM;
+import static com.opus.opus.modules.member.domain.MemberRoleType.ROLE_관리자;
 import static com.opus.opus.modules.team.exception.TeamExceptionType.NOT_FOUND_TEAM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -59,6 +60,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -483,8 +485,10 @@ public class TeamCommandServiceTest extends IntegrationTest {
                 .build());
 
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                votingContest.getId(), track.getId(), "수정된 프로젝트", "수정된 팀", "수정된 교수",
-                "https://github.com/new", "https://youtube.com/new", "https://prod.new", "수정된 개요"
+                votingContest.getId(), JsonNullable.of(track.getId()), JsonNullable.of("수정된 프로젝트"),
+                JsonNullable.of("수정된 팀"), JsonNullable.of("수정된 교수"), JsonNullable.of("https://github.com/new"),
+                JsonNullable.of("https://youtube.com/new"), JsonNullable.of("https://prod.new"),
+                JsonNullable.of("수정된 개요")
         );
 
         // when
@@ -517,8 +521,10 @@ public class TeamCommandServiceTest extends IntegrationTest {
                 .build());
 
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                votingContest.getId(), track.getId(), "프로젝트", "팀명", "교수명",
-                "https://github.com/path", "https://youtube.com/path", "https://production.path", "개요"
+                votingContest.getId(), JsonNullable.of(track.getId()), JsonNullable.of("프로젝트"), JsonNullable.of("팀명"),
+                JsonNullable.of("교수명"), JsonNullable.of("https://github.com/path"),
+                JsonNullable.of("https://youtube.com/path"), JsonNullable.of("https://production.path"),
+                JsonNullable.of("개요")
         );
 
         // when
@@ -548,14 +554,143 @@ public class TeamCommandServiceTest extends IntegrationTest {
                 .build());
 
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                votingContest.getId(), track.getId(), null, "팀명", "교수명",
-                "https://github.com/path", "https://youtube.com/path", "https://production.path", "개요"
+                votingContest.getId(), JsonNullable.of(track.getId()), JsonNullable.undefined(), JsonNullable.of("팀명"),
+                JsonNullable.of("교수명"), JsonNullable.of("https://github.com/path"),
+                JsonNullable.of("https://youtube.com/path"), JsonNullable.of("https://production.path"),
+                JsonNullable.of("개요")
         );
 
         // when & then
         assertThatThrownBy(() -> teamCommandService.updateTeam(member, team.getId(), request))
                 .isInstanceOf(TeamException.class)
                 .hasMessage(TeamExceptionType.REQUIRED_FIELD_MISSING.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[성공] 팀 정보 수정 시 보내지 않은 항목은 기존 값을 유지한다.")
+    void 팀_정보_수정_시_보내지_않은_항목은_기존_값을_유지한다() throws Exception {
+        // given
+        final ContestTrack track = contestTrackRepository.save(ContestTrackFixture.createTrack(votingContest));
+        final Team team = teamRepository.save(
+                TeamFixture.createTeamWithContestIdAndTrackId(votingContest.getId(), track.getId()));
+        final Member admin = memberRepository.save(MemberFixture.createMemberWithRole("관리자", 1, ROLE_관리자));
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {"projectName": "수정된 프로젝트"}
+                """, TeamUpdateRequest.class);
+        assertThat(team.getProjectName()).isEqualTo("옵스 프로젝트");
+
+        // when
+        teamCommandService.updateTeam(admin, team.getId(), request);
+
+        // then
+        final Team updatedTeam = teamRepository.findById(team.getId()).get();
+        assertThat(updatedTeam.getProjectName()).isEqualTo("수정된 프로젝트");
+        assertThat(updatedTeam.getContestId()).isEqualTo(votingContest.getId());
+        assertThat(updatedTeam.getTrackId()).isEqualTo(track.getId());
+        assertThat(updatedTeam.getTeamName()).isEqualTo("팀 옵스");
+        assertThat(updatedTeam.getProfessorName()).isEqualTo("김교수");
+        assertThat(updatedTeam.getOverview()).isEqualTo("이 프로젝트는 옵스 프로젝트입니다.");
+        assertThat(updatedTeam.getGithubPath()).isEqualTo("http://github.com/example");
+        assertThat(updatedTeam.getProductionPath()).isEqualTo("http://production.example.com");
+        assertThat(updatedTeam.getYouTubePath()).isEqualTo("http://youtube.com/example");
+    }
+
+    @Test
+    @DisplayName("[성공] 관리자가 null로 보낸 항목은 필수 항목이어도 빈 값으로 수정한다.")
+    void 관리자가_null로_보낸_항목은_필수_항목이어도_빈_값으로_수정한다() throws Exception {
+        // given
+        contestTemplateRepository.save(ContestTemplateFixture.createContestTemplate(votingContest));
+        final Member admin = memberRepository.save(MemberFixture.createMemberWithRole("관리자", 1, ROLE_관리자));
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {
+                  "contestId": null, "trackId": null, "projectName": null, "teamName": null, "professorName": null,
+                  "githubPath": null, "youTubePath": null, "productionPath": null, "overview": null
+                }
+                """, TeamUpdateRequest.class);
+        assertThat(votingTeam).extracting(Team::getTrackId, Team::getProjectName, Team::getTeamName,
+                Team::getProfessorName, Team::getGithubPath, Team::getYouTubePath, Team::getProductionPath,
+                Team::getOverview).doesNotContainNull();
+
+        // when
+        teamCommandService.updateTeam(admin, votingTeam.getId(), request);
+
+        // then
+        final Team updatedTeam = teamRepository.findById(votingTeam.getId()).get();
+        assertThat(updatedTeam.getContestId()).isEqualTo(votingContest.getId());
+        assertThat(updatedTeam).extracting(Team::getTrackId, Team::getProjectName, Team::getTeamName,
+                Team::getProfessorName, Team::getGithubPath, Team::getYouTubePath, Team::getProductionPath,
+                Team::getOverview).containsOnlyNulls();
+    }
+
+    @Test
+    @DisplayName("[성공] 팀원이 null로 보낸 항목은 필수 항목이 아니면 빈 값으로 수정한다.")
+    void 팀원이_null로_보낸_항목은_필수_항목이_아니면_빈_값으로_수정한다() throws Exception {
+        // given
+        contestTemplateRepository.save(ContestTemplateFixture.createContestTemplateWithoutRequired(votingContest));
+        saveTeamMember(votingTeam);
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {"productionPath": null}
+                """, TeamUpdateRequest.class);
+        assertThat(votingTeam.getProductionPath()).isEqualTo("http://production.example.com");
+
+        // when
+        teamCommandService.updateTeam(member, votingTeam.getId(), request);
+
+        // then
+        final Team updatedTeam = teamRepository.findById(votingTeam.getId()).get();
+        assertThat(updatedTeam.getProductionPath()).isNull();
+        assertThat(updatedTeam.getProjectName()).isEqualTo("옵스 프로젝트");
+    }
+
+    @Test
+    @DisplayName("[성공] 팀원이 보내지 않은 필수 항목은 기존 값이 있으면 수정할 수 있다.")
+    void 팀원이_보내지_않은_필수_항목은_기존_값이_있으면_수정할_수_있다() throws Exception {
+        // given
+        contestTemplateRepository.save(ContestTemplateFixture.createContestTemplate(votingContest));
+        saveTeamMember(votingTeam);
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {"overview": "수정된 개요"}
+                """, TeamUpdateRequest.class);
+        assertThat(votingTeam.getOverview()).isEqualTo("이 프로젝트는 옵스 프로젝트입니다.");
+
+        // when
+        teamCommandService.updateTeam(member, votingTeam.getId(), request);
+
+        // then
+        final Team updatedTeam = teamRepository.findById(votingTeam.getId()).get();
+        assertThat(updatedTeam.getOverview()).isEqualTo("수정된 개요");
+        assertThat(updatedTeam.getProjectName()).isEqualTo("옵스 프로젝트");
+    }
+
+    @Test
+    @DisplayName("[실패] 팀원이 필수 항목을 null로 보내면 기존 값이 있어도 예외가 발생한다.")
+    void 팀원이_필수_항목을_null로_보내면_기존_값이_있어도_예외가_발생한다() throws Exception {
+        // given
+        contestTemplateRepository.save(ContestTemplateFixture.createContestTemplate(votingContest));
+        saveTeamMember(votingTeam);
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {"projectName": null}
+                """, TeamUpdateRequest.class);
+
+        // when & then
+        assertThatThrownBy(() -> teamCommandService.updateTeam(member, votingTeam.getId(), request))
+                .isInstanceOf(TeamException.class)
+                .hasMessage(TeamExceptionType.REQUIRED_FIELD_MISSING.errorMessage());
+    }
+
+    @Test
+    @DisplayName("[실패] 팀원이 분과를 null로 보내면 예외가 발생한다.")
+    void 팀원이_분과를_null로_보내면_예외가_발생한다() throws Exception {
+        // given
+        saveTeamMember(votingTeam);
+        final TeamUpdateRequest request = objectMapper.readValue("""
+                {"trackId": null}
+                """, TeamUpdateRequest.class);
+
+        // when & then
+        assertThatThrownBy(() -> teamCommandService.updateTeam(member, votingTeam.getId(), request))
+                .isInstanceOf(TeamException.class)
+                .hasMessage(TeamExceptionType.FORBIDDEN_CONTEST_OR_TRACK_UPDATE.errorMessage());
     }
 
     @Test
@@ -577,7 +712,9 @@ public class TeamCommandServiceTest extends IntegrationTest {
 
         final Long otherContestId = notVotingContest.getId();
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                otherContestId, null, null, null, null, null, null, null, null
+                otherContestId, JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(),
+                JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(), JsonNullable.undefined(),
+                JsonNullable.undefined()
         );
 
         // when & then
@@ -594,13 +731,22 @@ public class TeamCommandServiceTest extends IntegrationTest {
         final Member otherMember = memberRepository.save(MemberFixture.createMemberWithUniqueNum(99));
 
         final TeamUpdateRequest request = new TeamUpdateRequest(
-                null, null, "프로젝트", "팀명", "교수명",
-                "https://github.com/path", "https://youtube.com/path", "https://production.path", "개요"
+                null, JsonNullable.undefined(), JsonNullable.of("프로젝트"), JsonNullable.of("팀명"), JsonNullable.of("교수명"),
+                JsonNullable.of("https://github.com/path"), JsonNullable.of("https://youtube.com/path"),
+                JsonNullable.of("https://production.path"), JsonNullable.of("개요")
         );
 
         // when & then
         assertThatThrownBy(() -> teamCommandService.updateTeam(otherMember, team.getId(), request))
                 .isInstanceOf(TeamMemberException.class)
                 .hasMessage(TeamMemberExceptionType.TEAM_MEMBER_NOT_FOUND_IN_TEAM.errorMessage());
+    }
+
+    private void saveTeamMember(final Team team) {
+        teamMemberRepository.save(TeamMember.builder()
+                .memberId(member.getId())
+                .team(team)
+                .roles(Set.of(TeamMemberRoleType.ROLE_팀원))
+                .build());
     }
 }

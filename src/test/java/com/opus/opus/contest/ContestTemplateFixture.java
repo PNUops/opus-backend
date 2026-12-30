@@ -17,4 +17,16 @@ public class ContestTemplateFixture {
                 .request(request)
                 .build();
     }
+
+    public static ContestTemplate createContestTemplateWithoutRequired(final Contest contest) {
+        final ContestTemplateRequest request = new ContestTemplateRequest(
+                false, false, false, false, false, false,
+                false, false, false, false, false, false
+        );
+
+        return ContestTemplate.builder()
+                .contest(contest)
+                .request(request)
+                .build();
+    }
 }

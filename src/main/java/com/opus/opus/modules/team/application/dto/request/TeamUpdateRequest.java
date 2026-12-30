@@ -2,33 +2,34 @@ package com.opus.opus.modules.team.application.dto.request;
 
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.openapitools.jackson.nullable.JsonNullable;
 
 public record TeamUpdateRequest(
         Long contestId,
 
-        Long trackId,
+        JsonNullable<Long> trackId,
 
-        String projectName,
+        JsonNullable<String> projectName,
 
-        String teamName,
+        JsonNullable<String> teamName,
 
-        String professorName,
+        JsonNullable<String> professorName,
 
         @Pattern(
                 regexp = "^https://github\\.com/.+",
                 message = "올바른 GitHub 주소 형식이 아닙니다."
         )
-        String githubPath,
+        JsonNullable<String> githubPath,
 
         @Pattern(
                 regexp = "^(https://(www\\.)?youtube\\.com/.+|https://youtu\\.be/.+)$",
                 message = "올바른 YouTube 주소 형식이 아닙니다."
         )
-        String youTubePath,
+        JsonNullable<String> youTubePath,
 
-        String productionPath,
+        JsonNullable<String> productionPath,
 
         @Size(max = 3000, message = "overview는 최대 3000자까지 가능합니다.")
-        String overview
+        JsonNullable<String> overview
 ) {
 }

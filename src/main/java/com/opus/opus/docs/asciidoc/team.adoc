@@ -264,14 +264,18 @@ include::{snippets}/create-team-fail-invalid-track-for-contest/http-response.ado
 관리자, 팀장, 팀원이 수정할 수 있습니다.
 입력 필드의 필수 여부는 대회의 팀 상세 템플릿 설정(boolean) 에 따라 결정됩니다.
 
+📌 필드별 수정 규칙
+
+* 보내지 않은 필드는 기존 값 유지
+* `null`로 보낸 필드는 빈 값으로 수정 (contestId는 비울 수 없어 기존 값 유지)
+
 📌 권한별 수정 규칙
 
 1. 관리자
-* 일부 필드만 수정하는 부분 수정 가능
-* 템플릿에서 Required=true 인 필드를 모두 입력하지 않아도 저장 가능
+* 템플릿에서 Required=true 인 필드도 빈 값으로 저장 가능
 * contestId, trackId 변경 가능
 2. 해당 팀의 팀장 / 팀원
-* 템플릿에서 Required=true 인 모든 필드를 반드시 포함해야 저장 가능
+* 템플릿에서 Required=true 인 필드는 빈 값으로 저장 불가 (이미 값이 있으면 보내지 않아도 됨)
 * contestId, trackId 변경 불가
 
 .HTTP Request
@@ -291,7 +295,7 @@ include::{snippets}/update-team/request-fields.adoc[]
 
 ==== ⚠️ 실패 케이스
 
-.❌ Case 1: 팀장/팀원 권한으로 필수 필드 누락
+.❌ Case 1: 팀장/팀원 권한으로 필수 필드를 빈 값으로 저장
 [%collapsible]
 ====
 include::{snippets}/update-team-fail-required-field-missing/http-request.adoc[]

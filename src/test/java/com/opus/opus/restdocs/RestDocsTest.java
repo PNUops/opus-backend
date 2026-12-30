@@ -5,6 +5,7 @@ import static org.springframework.restdocs.operation.preprocess.Preprocessors.pr
 import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
 import static org.springframework.restdocs.payload.PayloadDocumentation.subsectionWithPath;
 
+import com.opus.opus.global.config.JacksonConfig;
 import com.opus.opus.global.security.JwtProvider;
 import com.opus.opus.global.security.annotation.MemberArgumentResolver;
 import com.opus.opus.helper.ApiTestHelper;
@@ -90,7 +91,7 @@ import org.springframework.web.filter.CharacterEncodingFilter;
         ContestTeamSubmissionController.class,
         InvitationController.class,
 })
-@Import(RestDocsConfig.class)
+@Import({RestDocsConfig.class, JacksonConfig.class})
 @ExtendWith(RestDocumentationExtension.class)
 public abstract class RestDocsTest extends ApiTestHelper {
 

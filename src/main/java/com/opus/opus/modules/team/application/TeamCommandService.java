@@ -36,6 +36,7 @@ import com.opus.opus.modules.team.exception.TeamException;
 import com.opus.opus.modules.team.exception.TeamVoteException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -121,7 +122,7 @@ public class TeamCommandService {
 
     private void validateTrackInContestIfChanged(final Team team, final TeamUpdateRequest request) {
         final Long contestIdToValidate = request.contestId() != null ? request.contestId() : team.getContestId();
-        final Long trackIdToValidate = request.trackId() != null ? request.trackId() : team.getTrackId();
+        final Long trackIdToValidate = request.trackId().orElse(team.getTrackId());
         if (trackIdToValidate != null) {
             contestTrackConvenience.getValidateExistTrack(contestIdToValidate, trackIdToValidate);
         }
@@ -139,29 +140,27 @@ public class TeamCommandService {
         if (request.contestId() != null && !request.contestId().equals(team.getContestId())) {
             throw new TeamException(FORBIDDEN_CONTEST_OR_TRACK_UPDATE);
         }
-        if (request.trackId() != null && !request.trackId().equals(team.getTrackId())) {
+        if (!Objects.equals(request.trackId().orElse(team.getTrackId()), team.getTrackId())) {
             throw new TeamException(FORBIDDEN_CONTEST_OR_TRACK_UPDATE);
         }
     }
 
     private void validateRequiredField(final Team team, final TeamUpdateRequest request) {
         final ContestTemplate template = contestTemplateConvenience.getValidateExistTemplate(team.getContestId());
+        final Long trackId = request.trackId().orElse(team.getTrackId());
 
-        validateField(template.getTrackRequired(),
-                request.trackId() != null ? request.trackId().toString() : null,
-                team.getTrackId() != null ? team.getTrackId().toString() : null);
-        validateField(template.getProjectNameRequired(), request.projectName(), team.getProjectName());
-        validateField(template.getTeamNameRequired(), request.teamName(), team.getTeamName());
-        validateField(template.getProfessorRequired(), request.professorName(), team.getProfessorName());
-        validateField(template.getGithubPathRequired(), request.githubPath(), team.getGithubPath());
-        validateField(template.getYouTubePathRequired(), request.youTubePath(), team.getYouTubePath());
-        validateField(template.getProductionPathRequired(), request.productionPath(), team.getProductionPath());
-        validateField(template.getOverviewRequired(), request.overview(), team.getOverview());
+        validateField(template.getTrackRequired(), trackId != null ? trackId.toString() : null);
+        validateField(template.getProjectNameRequired(), request.projectName().orElse(team.getProjectName()));
+        validateField(template.getTeamNameRequired(), request.teamName().orElse(team.getTeamName()));
+        validateField(template.getProfessorRequired(), request.professorName().orElse(team.getProfessorName()));
+        validateField(template.getGithubPathRequired(), request.githubPath().orElse(team.getGithubPath()));
+        validateField(template.getYouTubePathRequired(), request.youTubePath().orElse(team.getYouTubePath()));
+        validateField(template.getProductionPathRequired(), request.productionPath().orElse(team.getProductionPath()));
+        validateField(template.getOverviewRequired(), request.overview().orElse(team.getOverview()));
     }
 
-    private void validateField(final boolean required, final String requestValue, final String currentValue) {
-        final String resolvedValue = requestValue != null ? requestValue : currentValue;
-        if (required && (resolvedValue == null || resolvedValue.isBlank())) {
+    private void validateField(final boolean required, final String value) {
+        if (required && (value == null || value.isBlank())) {
             throw new TeamException(REQUIRED_FIELD_MISSING);
         }
     }
